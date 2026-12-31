@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시공 후기 글 자동 완성 | 사진과 내용만 넣으면 블로그 글이 됩니다</title>
+<meta name="description" content="시공 업체 사장님이 현장 사진과 내용만 넣으면 네이버·다음 검색에 잘 맞는 시공 후기 블로그 글이 완성됩니다. 복사해서 블로그에 붙여넣기만 하세요.">
+<style>
+/* ====== 설정은 아래 <script> 맨 위 CONFIG 에서 바꿉니다 ====== */
+:root{--bg:#f3f4f6;--panel:#fff;--ink:#16181c;--mute:#5d636c;--line:#d6d9de;--acc:#e8590c;--acc2:#fff1e8;--ok:#127a4c;--okbg:#e6f6ee;--warn:#b54708;--warnbg:#fff6e5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+a{color:inherit}
+h1,h2,h3{line-height:1.25;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 5px}
+label small,.mute{color:var(--mute);font-weight:400}
+.mute{font-size:14px}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:700}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+button.sm{min-height:34px;padding:0 10px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header{background:#16181c;color:#fff;position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-block:10px}
+.brand{font-weight:900;font-size:18px;display:flex;align-items:center;gap:8px}
+.brand i{width:12px;height:12px;background:var(--acc);border-radius:3px;display:inline-block}
+nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+nav a{color:#cfd3d8;text-decoration:none;padding:8px 12px;border-radius:8px;font-size:15px;font-weight:700}
+nav a:hover{background:#2a2d33;color:#fff}
+.hero{background:#16181c;color:#fff;padding:26px 0 34px}
+.hero h1{font-size:clamp(26px,4.6vw,42px);font-weight:900;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:#ff8a3d}
+.hero p{color:#c3c8ce;margin:10px 0 0;max-width:70ch}
+.flow{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:18px}
+.flow div{background:#22252b;border:1px solid #33373e;border-radius:10px;padding:12px 14px;font-size:15px}
+.flow b{display:block;color:#ff8a3d;font-size:13px}
+.pricechip{display:inline-block;margin-top:14px;background:var(--acc);color:#fff;border-radius:99px;padding:6px 14px;font-weight:900}
+main{padding:22px 0 50px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.card>h2{font-size:20px;display:flex;gap:10px;align-items:center}
+.card>h2 .no{background:var(--acc);color:#fff;border-radius:99px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.cols{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.sticky{position:sticky;top:70px}}
+.fg{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+.req{color:var(--acc)}
+.trades{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.trades button{min-height:38px;font-weight:500;border-radius:99px;font-size:14px}
+.trades button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.steplist{display:grid;gap:6px;margin-top:6px}
+.steplist .st{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.steplist .st .hd{display:flex;gap:8px;align-items:center}
+.steplist .st input[type=checkbox]{width:20px;height:20px;flex:none}
+.steplist .st input.nm{border:0;padding:4px 0;font-weight:700;background:transparent}
+.steplist .st textarea{margin-top:6px;font-size:15px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;cursor:pointer;background:#fafafa}
+.drop.hot{border-color:var(--acc);background:var(--acc2)}
+.photos{display:grid;gap:8px;margin-top:10px}
+.ph{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px;align-items:start}
+.ph .im{position:relative}
+.ph img{width:84px;height:84px;object-fit:cover;border-radius:6px;display:block}
+.ph .im b{position:absolute;left:4px;top:4px;background:#16181ccc;color:#fff;font-size:12px;padding:0 6px;border-radius:5px}
+.ph select,.ph input{padding:6px 8px;font-size:14px}
+.ph .ctl{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.notice{background:var(--acc2);border:1px solid #f5b48a;border-radius:10px;padding:10px 14px;font-size:14px;margin:10px 0}
+.warnbox{background:var(--warnbg);border:1px solid #f1c27d;border-radius:10px;padding:8px 12px;font-size:14px;margin-top:8px;color:var(--warn)}
+.titles label{display:flex;gap:8px;align-items:flex-start;font-weight:500;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
+.titles input{width:auto;margin-top:6px}
+.preview{border:1px solid var(--line);border-radius:10px;padding:16px;max-height:720px;overflow:auto;background:#fff;font-size:15.5px;line-height:1.85}
+.preview p{margin:0}
+.preview .phmark{background:var(--acc2);border:1px dashed var(--acc);border-radius:6px;padding:6px 10px;margin:4px 0;color:var(--acc);font-weight:700}
+.preview .mapmark{background:#e9f3ff;border:1px dashed #3b82f6;border-radius:6px;padding:6px 10px;margin:4px 0;color:#1d4ed8;font-weight:700}
+.copybar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.check{display:grid;gap:5px;margin-top:10px;font-size:14px}
+.check div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--bg)}
+.good{color:var(--ok);font-weight:700}.bad{color:var(--warn);font-weight:700}
+.tagbox{font-size:15px;color:#2b5bd7;background:#f4f7ff;border:1px solid #d6e0fb;border-radius:8px;padding:10px}
+ol.how{padding-left:22px;margin:8px 0}
+ol.how li{margin:6px 0}
+.pay{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.acct{background:var(--bg);border-radius:10px;padding:14px;font-size:16px}
+.acct b{font-size:18px}
+.big{font-size:40px;font-weight:900;color:var(--acc);line-height:1}
+.big small{font-size:16px;color:var(--mute);font-weight:500}
+details{border-bottom:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:700}
+table.std{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:8px}
+table.std th,table.std td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.std th{background:var(--bg);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#16181c;color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;text-align:center}
+.toast.on{opacity:1}
+footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><i></i>시공 후기 글 완성</div>
+  <nav>
+    <a href="#write">글 만들기</a>
+    <a href="#howto">올리는 방법</a>
+    <a href="#pay">결제 안내</a>
+    <a href="#std">상위 노출 기준</a>
+  </nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <h1>현장 사진과 내용만 넣으면<br><em>시공 후기 블로그 글</em>이 완성됩니다</h1>
+  <p>네이버·다음 검색 상위에 오르는 시공 후기 글들의 공통 형식대로 제목, 본문, 사진 넣을 자리, 태그까지 만들어 드려요. 복사해서 사장님 블로그에 붙여넣기만 하면 됩니다.</p>
+  <div class="flow">
+    <div><b>1단계</b>업종 고르고 업체·현장 정보 입력</div>
+    <div><b>2단계</b>사진을 순서대로 올리고 한 줄 설명</div>
+    <div><b>3단계</b>글 만들기 → 제목·본문·태그 복사</div>
+    <div><b>4단계</b>블로그에 붙여넣고 사진 자리에 사진 넣기</div>
+  </div>
+  <span class="pricechip" id="heroPrice"></span>
+</div></section>
+
+<main><div class="wrap">
+<div class="cols" id="write">
+<!-- ================= 입력 ================= -->
+<div>
+  <div class="card">
+    <h2><span class="no">1</span>업종 고르기</h2>
+    <div class="trades" id="trades"></div>
+    <p class="mute" style="margin:8px 0 0">업종에 맞는 공정 순서·관리 팁·자주 묻는 질문이 자동으로 채워져요. 아래에서 고칠 수 있어요.</p>
+    <div class="row" style="margin-top:10px"><button class="sm" id="demo">예시로 채워 보기</button><button class="sm" id="resetAll">모두 지우기</button></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">2</span>업체 정보 <small class="mute">(한 번 넣으면 이 기기에 기억돼요)</small></h2>
+    <div class="fg">
+      <div><label for="biz">업체명 <span class="req">*</span></label><input id="biz" placeholder="예: 공간 욕실"></div>
+      <div><label for="phone">연락처 <span class="req">*</span></label><input id="phone" inputmode="tel" placeholder="예: 010-1234-5678"></div>
+    </div>
+    <label for="spec">전문 분야 한 줄 <small>예: 욕실 리모델링 전문, 누수탐지 20년</small></label><input id="spec">
+    <div class="fg">
+      <div><label for="bizArea">주 시공 지역 <small>예: 부천·인천·광명</small></label><input id="bizArea"></div>
+      <div><label for="bizAddr">업체 주소 <small>(선택, 지도에 씀)</small></label><input id="bizAddr" placeholder="예: 부천시 원미구 ○○로 12"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">3</span>현장 정보</h2>
+    <div class="fg">
+      <div><label for="city">시·군·구 <span class="req">*</span> <small>예: 부천시 원미구</small></label><input id="city"></div>
+      <div><label for="dong">동·읍·면 <span class="req">*</span> <small>예: 상동</small></label><input id="dong"></div>
+    </div>
+    <div class="fg">
+      <div><label for="bname">건물·아파트 이름 <small>(선택) 예: 래미안</small></label><input id="bname"></div>
+      <div><label for="btype">건물 종류</label><select id="btype"><option>아파트</option><option>빌라</option><option>오피스텔</option><option>단독주택</option><option>상가</option><option>사무실</option><option>공장·창고</option><option>기타</option></select></div>
+    </div>
+    <label for="job">공사 이름 <span class="req">*</span> <small>손님이 검색하는 말로. 예: 욕실 리모델링, 싱크대 하수구 막힘</small></label><input id="job">
+    <div class="fg">
+      <div><label for="size">평형·범위 <small>(선택) 예: 32평, 안방 욕실</small></label><input id="size"></div>
+      <div><label for="days">공사 기간 <small>(선택) 예: 3일</small></label><input id="days"></div>
+    </div>
+    <label for="cost">비용 안내 <small>(선택) 예: 약 350만 원 / 비워 두면 '현장 상담 후 견적'으로 써요</small></label><input id="cost">
+  </div>
+
+  <div class="card">
+    <h2><span class="no">4</span>시공 내용</h2>
+    <label for="worry">손님이 말한 문제·요청 <span class="req">*</span></label><textarea id="worry" rows="2" placeholder="예: 욕실이 오래돼서 어둡고, 아랫집 누수가 걱정된다고 하셨어요"></textarea>
+    <label for="cause">시공 전 상태·원인</label><textarea id="cause" rows="2" placeholder="예: 갈색 타일이 들뜨고 줄눈이 깨져 있었어요"></textarea>
+    <label>공정 순서 <small>체크한 공정만 글에 들어가요. 한 일·자재를 적으면 그대로 들어가요</small></label>
+    <div class="steplist" id="steps"></div>
+    <div class="row" style="margin-top:6px"><button class="sm" id="addStep">+ 공정 추가</button></div>
+    <label for="mat">사용 자재·규격 <small>(선택) 예: 300×600 무광 포세린 타일, 우레탄 도막방수</small></label><textarea id="mat" rows="2"></textarea>
+    <label for="result">결과 <span class="req">*</span></label><textarea id="result" rows="2" placeholder="예: 밝고 넓어 보이는 욕실이 됐고 누수 확인까지 마쳤어요"></textarea>
+    <label for="voice">사장님 한마디 <small>(강력 추천) 이 현장에서 직접 느낀 점. 실제 경험이 들어간 글이 검색에 유리해요</small></label><textarea id="voice" rows="2" placeholder="예: 철거해 보니 기존 방수층이 다 떨어져 있어서, 이번에 바꾸시길 정말 잘하셨다고 말씀드렸어요"></textarea>
+    <label for="tips">관리 팁 <small>업종별 기본 문구가 들어가 있어요</small></label><textarea id="tips" rows="3"></textarea>
+    <label class="row" style="font-weight:500"><input type="checkbox" id="useFaq" checked style="width:20px;height:20px"> 자주 묻는 질문 3개 넣기 (네이버 AI 요약·검색에 도움)</label>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">5</span>사진 <small class="mute">(글 순서대로)</small></h2>
+    <div class="drop" id="drop" tabindex="0" role="button">여기를 눌러 사진을 고르거나 끌어다 놓으세요<br><span class="mute">사진은 이 화면 안에서만 쓰고, 어디에도 올라가지 않아요</span></div>
+    <input type="file" id="files" accept="image/*" multiple hidden>
+    <div class="photos" id="photos"></div>
+    <p class="mute" style="margin:8px 0 0">사진마다 어느 단계인지 고르고 한 줄 설명을 적으면, 글의 그 자리에 "사진 n 넣는 곳"이 표시돼요. 상위 글은 보통 사진 10장 이상이에요.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">6</span>공사한 곳 주소 <small class="mute">(글 마지막·지도)</small></h2>
+    <label for="siteAddr">글 끝에 넣을 현장 위치 <small>자동으로 채워져요. 호수는 쓰지 마세요</small></label><input id="siteAddr">
+    <div id="addrWarn" class="warnbox" hidden>손님 집 동·호수는 개인정보라 글에 넣지 않는 게 좋아요. "○○아파트"까지만 적어 주세요.</div>
+    <label>블로그 지도에 넣을 곳</label>
+    <div class="row">
+      <label class="row" style="font-weight:500;margin:0"><input type="radio" name="mapw" value="biz" checked style="width:auto"> 우리 업체 위치</label>
+      <label class="row" style="font-weight:500;margin:0"><input type="radio" name="mapw" value="site" style="width:auto"> 공사한 동네·건물</label>
+      <label class="row" style="font-weight:500;margin:0"><input type="radio" name="mapw" value="none" style="width:auto"> 넣지 않음</label>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="sm" id="cpMapQ">지도 검색어 복사</button><a class="mute" id="mapLink" href="#" target="_blank" rel="noopener">네이버 지도에서 확인하기 ↗</a></div>
+  </div>
+
+  <button class="pri" id="gen" style="width:100%;min-height:54px;font-size:18px">글 만들기</button>
+  <p class="mute" id="genMsg" style="text-align:center"></p>
+</div>
+
+<!-- ================= 결과 ================= -->
+<div>
+  <div class="sticky">
+  <div class="card" id="out">
+    <div class="row sp"><h2 style="font-size:20px">완성된 글</h2><button class="sm" id="regen" disabled>다른 문장으로 다시</button></div>
+    <div id="outEmpty" class="empty">왼쪽을 채우고 <b>글 만들기</b>를 누르면<br>여기에 제목·본문·태그가 나와요.</div>
+    <div id="outBody" hidden>
+      <label>제목 고르기 <small>하나 고르면 아래 제목 칸에 들어가요</small></label>
+      <div class="titles" id="titles"></div>
+      <input id="title">
+      <div class="copybar">
+        <button class="dark" id="cpTitle">① 제목 복사</button>
+        <button class="dark" id="cpHtml">② 본문 복사 (서식 그대로)</button>
+        <button id="cpText">본문 글자만 복사</button>
+        <button class="dark" id="cpTags">③ 태그 복사</button>
+      </div>
+      <div class="preview" id="preview"></div>
+      <label>태그 <small>블로그 태그 칸에 붙여넣으세요</small></label>
+      <div class="tagbox" id="tagbox"></div>
+      <div class="check" id="check"></div>
+    </div>
+  </div>
+  </div>
+</div>
+</div>
+
+<!-- ================= 올리는 방법 ================= -->
+<div class="card" id="howto">
+  <h2>블로그에 올리는 방법</h2>
+  <div class="pay">
+    <div>
+      <h3 style="font-size:17px;margin-top:10px">네이버 블로그</h3>
+      <ol class="how">
+        <li>네이버 블로그에서 <b>글쓰기</b>를 엽니다.</li>
+        <li>여기서 <b>① 제목 복사</b> → 블로그 제목 칸에 붙여넣기.</li>
+        <li><b>② 본문 복사</b> → 본문 칸에 붙여넣기. 굵은 글씨·줄바꿈이 그대로 들어가요.</li>
+        <li>주황색 <b>"▶ 사진 n 넣는 곳"</b> 줄을 누르고 블로그의 <b>사진</b> 버튼으로 그 번호 사진을 넣은 뒤, 표시 줄은 지워 주세요. 사진 아래 굵은 설명은 남겨 두세요.</li>
+        <li>파란 <b>"지도 넣는 곳"</b> 줄에서 블로그의 <b>장소</b> 버튼을 누르고, 지도 검색어를 붙여넣어 지도를 넣으세요.</li>
+        <li><b>③ 태그 복사</b> → 발행 화면의 태그 칸에 붙여넣고 발행.</li>
+      </ol>
+      <p class="mute">서식이 이상하게 붙으면 <b>본문 글자만 복사</b>로 다시 붙여넣어 보세요.</p>
+    </div>
+    <div>
+      <h3 style="font-size:17px;margin-top:10px">다음 검색(티스토리 블로그)</h3>
+      <ol class="how">
+        <li>티스토리에서 <b>글쓰기</b>를 엽니다(기본 모드).</li>
+        <li>제목·본문을 똑같이 붙여넣고, 사진 자리에 사진을 넣어 주세요.</li>
+        <li>태그는 글 아래 태그 칸에 넣어요. 티스토리는 쉼표로 구분해도 돼요.</li>
+      </ol>
+      <h3 style="font-size:17px;margin-top:14px">꼭 지켜 주세요</h3>
+      <ul style="padding-left:20px;margin:6px 0">
+        <li>사진은 <b>직접 찍은 현장 사진</b>만 써 주세요. 남의 사진은 검색에서 불리하고 저작권 문제도 생겨요.</li>
+        <li>같은 글을 여러 블로그에 그대로 올리지 마세요. <b>다른 문장으로 다시</b>를 눌러 바꿔 쓰세요.</li>
+        <li>글을 한 번 읽어 보고 실제와 다른 내용은 고쳐 주세요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 결제 안내 ================= -->
+<div class="card" id="pay">
+  <h2>결제 안내</h2>
+  <div class="pay" style="margin-top:10px">
+    <div>
+      <div class="big"><span id="pPrice"></span><small> / 글 1건</small></div>
+      <p>글을 완성해 쓰실 때마다 1건으로 계산해요. 아래 계좌로 입금해 주세요. <b>입금자명은 업체명</b>으로 해 주시면 확인이 빨라요.</p>
+      <p class="mute">이 기기에서 이번 달 만든 글: <b id="monthCount">0</b>건</p>
+    </div>
+    <div class="acct">
+      <div>은행명: <b id="pBank"></b></div>
+      <div>계좌번호: <b id="pAcct"></b></div>
+      <div>예금주: <b id="pHolder"></b></div>
+      <div style="margin-top:6px">문의: <b id="pContact"></b></div>
+      <div class="row" style="margin-top:10px"><button class="sm" id="cpAcct">계좌 복사</button></div>
+    </div>
+  </div>
+  <div class="notice" style="margin-top:14px" id="taxNote"></div>
+</div>
+
+<!-- ================= 상위 노출 기준 ================= -->
+<div class="card" id="std">
+  <h2>이 사이트가 지키는 상위 노출 기준</h2>
+  <p class="mute">2026년 12월, 네이버에서 지역+시공 후기로 검색했을 때 위에 뜨는 글(욕실 리모델링·누수탐지 등)과 다음 검색 결과, 네이버 검색 공식 블로그 안내를 보고 공통점을 정리했어요. 검색 순위는 블로그 자체의 활동 이력에도 달려 있어서 보장할 수는 없어요.</p>
+  <table class="std">
+    <tr><th>제목</th><td>시·구 + 동 + 건물 이름 + 공사 이름 + 특징 또는 "시공 후기". 지역·공사 이름은 앞쪽에 한 번씩만. ★【】 같은 특수문자, 같은 낱말 반복은 빼요.</td></tr>
+    <tr><th>첫 문단</th><td>인사와 업체 소개 → 손님 고민(질문형) → "오늘 소개해 드릴 현장은 ○○시 ○○동 ○○아파트 ○○공사입니다"</td></tr>
+    <tr><th>소제목</th><td>번호 붙은 소제목: 시공 전 모습 → 알아 두면 좋은 정보 → 공사 기간·순서 → 공정별 과정 → 자재 → 시공 완료 → 관리 팁 → 자주 묻는 질문 → 비용 → 마무리</td></tr>
+    <tr><th>사진</th><td>직접 찍은 사진, 10장 이상이 흔함. 사진마다 바로 아래 굵은 한 줄 설명. 시공 전·후 비교 사진</td></tr>
+    <tr><th>구체성</th><td>타일 규격, 방수 방법, 기간, 장비 이름 같은 실제 수치와 사장님 경험. 다른 글 베끼기·뜻 없는 키워드 반복은 불리</td></tr>
+    <tr><th>분량</th><td>공백 포함 약 1,500~3,000자</td></tr>
+    <tr><th>마무리</th><td>"○○ 근처에서 ○○ 고민이시면 연락 주세요" + 업체명·연락처·주소 + 지도</td></tr>
+    <tr><th>태그</th><td>지역+공사, 동+공사, 건물+공사 등 글과 직접 관련된 것 10~15개</td></tr>
+  </table>
+  <details><summary>참고한 곳</summary>
+    <ul class="mute">
+      <li>네이버 블로그 검색 "부천 욕실 리모델링 시공후기" 상위 글 20여 개 제목·본문 구성 (2026.12.31 확인)</li>
+      <li>다음 검색 "안양 누수탐지 시공후기" 상위 글 (2026.12.31 확인)</li>
+      <li>네이버 검색 공식 블로그: <a href="https://blog.naver.com/naver_search/220736004033" target="_blank" rel="noopener">검색어를 고려한 블로그 글쓰기</a> · <a href="https://blog.naver.com/naver_search/224296857688" target="_blank" rel="noopener">AI 시대 콘텐츠 작성 가이드</a></li>
+    </ul>
+  </details>
+</div>
+
+<footer>입력한 내용은 이 기기의 브라우저에만 임시 저장되고, 사진은 저장하지 않아요. 만든 글은 꼭 읽어 보고 실제와 다른 곳을 고친 뒤 올려 주세요.</footer>
+</div></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   CONFIG — 계좌·가격·문의처는 여기 한 곳만 바꾸면 됩니다
+   ========================================================= */
+const CONFIG = {
+  price: 500,                 // 글 1건 가격(원)
+  bankName: '(준비 중)',      // 은행명
+  accountNo: '(준비 중)',     // 계좌번호
+  accountHolder: '(준비 중)', // 예금주
+  contact: '(준비 중)',       // 문의 연락처
+  taxNotice: '본 서비스의 계좌이체 결제 내역은 모두 국세청에 투명하게 매출 신고됩니다. 입금 시 현금영수증 발행 정보(휴대폰 번호 또는 사업자번호)를 남겨주시면 즉시 발행해 드리며, 미기재 시(10만 원 이상 거래 등) 국세청 지정번호로 자진발급 처리됩니다.'
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>
