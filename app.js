@@ -406,3 +406,46 @@ $$('input[name=mapw]').forEach(r=>r.checked=r.value===st.mapw);
 if(!$('#siteAddr').value)$('#siteAddr').value=autoSite();
 checkAddr();mapLink();payInfo();renderPhotos();
 })();
+
+/* ---------------- 샘플 글 (블로그식 목록·본문) ---------------- */
+(()=>{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S=window.SAMPLES||[];let filt='전체';
+function list(){
+  const trades=['전체',...new Set(S.map(x=>x.trade))];
+  $('#sFilter').innerHTML=trades.map(t=>`<button type="button" data-sf="${esc(t)}" class="${t===filt?'on':''}">${esc(t)} ${t==='전체'?S.length:S.filter(x=>x.trade===t).length}</button>`).join('');
+  const rows=S.filter(x=>filt==='전체'||x.trade===filt).sort((a,b)=>b.date.localeCompare(a.date));
+  $('#sGrid').innerHTML=rows.map(x=>`<a class="scard" href="#sample/${esc(x.id)}"><div class="thumb">${esc(x.trade)}<span>사진 ${x.photos}장</span></div><div class="bd"><span class="chip">${esc(x.trade)}</span> <small class="mute">${esc(x.area)} · ${esc(x.date)}</small><h3>${esc(x.title)}</h3><p>${esc(x.summary)}</p></div></a>`).join('')||'<p class="empty">샘플이 없어요.</p>';
+}
+function post(id){
+  const x=S.find(v=>v.id===id);if(!x){location.hash='samples';return}
+  let n=0;
+  const body=x.body.map(([t,v])=>{
+    if(t==='blank')return'<div class="gap"></div>';
+    if(t==='h')return`<p class="sh">${esc(v)}</p>`;
+    if(t==='b')return`<p><b>${esc(v)}</b></p>`;
+    if(t==='photo'){n++;return`<figure><div class="ph2">사진 ${n}</div><figcaption>${esc(v)}</figcaption></figure>`}
+    if(t==='map')return`<div class="mapbox">📍 ${esc(v)} — 네이버 블로그 '장소' 버튼으로 넣는 자리</div>`;
+    return`<p>${esc(v)}</p>`;
+  }).join('');
+  $('#sPost').innerHTML=`<div class="backbar" style="margin:0 0 10px"><a href="#samples" class="mute">← 샘플 목록</a></div>
+   <span class="chip">${esc(x.trade)}</span>
+   <h1>${esc(x.title)}</h1>
+   <div class="meta"><div class="av">${esc(x.company.name.slice(0,1))}</div><div><b style="color:var(--ink)">${esc(x.company.name)}</b><br>${esc(x.date)} · 샘플 글 (사진 자리는 회색 상자로 표시)</div></div>
+   <div class="txt">${body}</div>
+   <div class="stags">${x.tags.map(t=>'#'+esc(t)).join(' ')}</div>
+   <div class="row" style="margin-top:22px"><a href="#write"><button class="pri" type="button">이런 글 만들러 가기</button></a><a href="#samples"><button type="button">다른 샘플 보기</button></a></div>`;
+}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  const isS=h==='samples'||h.startsWith('sample/');
+  $('#pageMain').hidden=isS;$('#pageSamples').hidden=!isS;
+  if(!isS){if(h){const el=document.getElementById(h);if(el)setTimeout(()=>el.scrollIntoView(),0)}return}
+  if(h.startsWith('sample/')){$('#sList').hidden=true;$('#sPost').hidden=false;post(h.slice(7))}
+  else{$('#sList').hidden=false;$('#sPost').hidden=true;list()}
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sf]');if(b){filt=b.dataset.sf;list()}});
+addEventListener('hashchange',route);route();
+})();
