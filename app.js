@@ -387,6 +387,76 @@ $('#resetAll').onclick=()=>{if(!confirm('현장 내용과 사진을 지울까요
 document.addEventListener('input',e=>{if(F.includes(e.target.id))save()});
 $('#useFaq').onchange=()=>{st.useFaq=$('#useFaq').checked;save()};
 
+/* ---------------- 사진까지 한 번에 복사 ---------------- */
+async function shrink(file,maxW,q){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url});
+  const sc=Math.min(1,maxW/img.naturalWidth);const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}finally{URL.revokeObjectURL(url)}}
+function htmlWithImages(o,imgs){return o.blocks.map(b=>{
+  if(b.t==='photo'){const src=imgs[b.n-1];return(src?`<p style="text-align:center"><img src="${src}" style="max-width:100%"></p>`:`<p><span style="color:#e8590c"><b>▶ 사진 ${b.n} 넣는 곳</b></span></p>`)+`<p style="text-align:center"><b>${esc(b.cap)}</b></p>`}
+  if(b.t==='blank')return'<p><br></p>';if(b.t==='h')return`<p><b><span style="font-size:19px">${esc(b.text)}</span></b></p>`;if(b.t==='b')return`<p><b>${esc(b.text)}</b></p>`;
+  if(b.t==='map')return`<p><br></p><p><span style="color:#1d4ed8"><b>▶ 지도 넣는 곳: 블로그 '장소' 버튼 → "${esc(b.q)}" 검색</b></span></p>`;return`<p>${esc(b.text)}</p>`}).join('')}
+$('#cpAll').onclick=async()=>{if(!out)return;const msg=$('#cpAllMsg');
+  const files=photos.map(p=>p.file).filter(Boolean);
+  if(!files.length){msg.textContent='사진이 없어서 글만 복사해요.'}
+  else msg.textContent='사진을 블로그용 크기로 줄이는 중이에요...';
+  try{const imgs=[];for(const p of photos)imgs.push(p.file?await shrink(p.file,900,.72):(p.data||''));
+    const html=`<div>${htmlWithImages(out,imgs)}</div>`;const kb=Math.round(html.length/1024);
+    try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([toText(out)],{type:'text/plain'})})])}catch(e){fallbackCopy(html,true)}
+    window.__bk_cpall={kb,imgs:imgs.filter(Boolean).length};
+    msg.textContent=`글과 사진 ${imgs.filter(Boolean).length}장을 복사했어요 (약 ${kb.toLocaleString()}KB). 블로그 본문에 붙여넣으세요. 사진이 안 들어가면 '사진 한 번에 받기'로 올려 주세요.`;toast('글과 사진을 복사했어요')}
+  catch(e){msg.textContent='복사에 실패했어요. 본문 복사 버튼을 써 주세요.'}};
+
+/* ---------------- 간편 회원 (이 기기 전용) ---------------- */
+const UK='blogkit-users',SK='blogkit-session';
+const users=()=>{try{return JSON.parse(localStorage.getItem(UK)||'{}')}catch(e){return{}}};
+const saveUsers=u=>localStorage.setItem(UK,JSON.stringify(u));
+let me=localStorage.getItem(SK)||'';if(me&&!users()[me])me='';
+async function hashPw(id,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bk:'+id+':'+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const idOk=id=>/^[A-Za-z0-9]{1,8}$/.test(id);
+let dupChecked='';
+function openAcct(tab){$('#acct').hidden=false;$('#jMax').textContent=CONFIG.maxSaved;$('#jDays').textContent=CONFIG.keepDays;setTab(tab||'join')}
+function setTab(t){$('#joinForm').hidden=t!=='join';$('#loginForm').hidden=t!=='login';$('#tabJoin').classList.toggle('on',t==='join');$('#tabLogin').classList.toggle('on',t==='login');$('#acctTitle').textContent=t==='join'?'회원가입':'로그인'}
+$('#tabJoin').onclick=()=>setTab('join');$('#tabLogin').onclick=()=>setTab('login');$('#acctX').onclick=()=>$('#acct').hidden=true;
+$('#acct').addEventListener('click',e=>{if(e.target.id==='acct')$('#acct').hidden=true});
+$('#loginBtn').onclick=()=>{if(me){if(confirm(`${me}님, 로그아웃할까요?`)){me='';localStorage.removeItem(SK);acctUI();toast('로그아웃했어요')}}else openAcct('join')};
+$('#jId').addEventListener('input',()=>{dupChecked='';$('#jIdMsg').textContent=''});
+$('#jDup').onclick=()=>{const id=$('#jId').value.trim();if(!idOk(id)){$('#jIdMsg').textContent='영문·숫자로 8글자 이하만 쓸 수 있어요.';return}
+  if(users()[id]){$('#jIdMsg').textContent='이미 있는 아이디예요. 다른 아이디를 써 주세요.';dupChecked='';return}dupChecked=id;$('#jIdMsg').innerHTML='<b style="color:var(--ok)">쓸 수 있는 아이디예요.</b>'};
+$('#jGo').onclick=async()=>{const id=$('#jId').value.trim(),pw=$('#jPw').value,em=$('#jEmail').value.trim();
+  if(!idOk(id))return toast('아이디는 영문·숫자 8글자 이하예요');if(dupChecked!==id)return toast('아이디 중복확인을 눌러 주세요');
+  if(pw.length<2)return toast('비밀번호는 2글자 이상이에요');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('이메일 주소를 확인해 주세요');
+  const u=users();u[id]={pw:await hashPw(id,pw),email:em,created:new Date().toISOString().slice(0,10),biz:{biz:$('#jBiz').value.trim(),phone:$('#jPhone').value.trim(),bizArea:$('#jArea').value.trim(),years:$('#jYears').value.trim(),bizAddr:$('#jAddr').value.trim()}};
+  saveUsers(u);me=id;localStorage.setItem(SK,id);$('#acct').hidden=true;autofill();acctUI();toast(`${id}님, 가입을 환영해요`)};
+$('#lGo').onclick=async()=>{const id=$('#lId').value.trim(),pw=$('#lPw').value;const u=users()[id];
+  if(!u||u.pw!==await hashPw(id,pw))return toast('아이디나 비밀번호가 맞지 않아요');me=id;localStorage.setItem(SK,id);$('#acct').hidden=true;autofill();acctUI();toast(`${id}님, 반가워요`)};
+function autofill(){const u=users()[me];if(!u)return;Object.entries(u.biz||{}).forEach(([k,v])=>{if(v&&$('#'+k)&&!clean($('#'+k).value)){$('#'+k).value=v}});if(st.demoMode&&u.biz&&u.biz.biz){$('#biz').value=u.biz.biz;$('#phone').value=u.biz.phone||$('#phone').value}save();mapLink()}
+// 업체 정보가 바뀌면 회원 정보에도 반영
+BIZ.forEach(k=>$('#'+k).addEventListener('change',()=>{if(!me||st.demoMode)return;const u=users();if(!u[me])return;u[me].biz={...(u[me].biz||{}),[k]:$('#'+k).value.trim()};saveUsers(u)}));
+
+/* ---------------- 내 저장 글 (IndexedDB, 사진은 가장 작게) ---------------- */
+const DAY=864e5;
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('blogkit',1);r.onupgradeneeded=()=>r.result.createObjectStore('posts',{keyPath:'key'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function dbAll(){const d=await idb();return new Promise(ok=>{const q=d.transaction('posts').objectStore('posts').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
+async function dbPut(v){const d=await idb();return new Promise(ok=>{const t=d.transaction('posts','readwrite');t.objectStore('posts').put(v);t.oncomplete=()=>ok()})}
+async function dbDel(k){const d=await idb();return new Promise(ok=>{const t=d.transaction('posts','readwrite');t.objectStore('posts').delete(k);t.oncomplete=()=>ok()})}
+async function myPosts(){const now=Date.now();const all=await dbAll();for(const x of all)if(x.exp<now)await dbDel(x.key);return all.filter(x=>x.exp>=now&&x.user===me).sort((a,b)=>b.saved-a.saved)}
+async function renderMine(){if(!me){$('#mineBox').hidden=true;return}$('#mineBox').hidden=false;const L=await myPosts();
+  $('#mineInfo').textContent=`${L.length}/${CONFIG.maxSaved}편 · 저장한 날부터 ${CONFIG.keepDays}일 보관`;
+  $('#mine').innerHTML=L.map(x=>`<div><span>${esc(x.titles[0])} <small class="mute">(사진 ${x.imgs.length}장 · ${Math.max(0,Math.ceil((x.exp-Date.now())/DAY))}일 남음)</small></span><span class="row"><button class="sm" type="button" data-mopen="${x.key}">열기</button><button class="sm" type="button" data-mdel="${x.key}">삭제</button></span></div>`).join('')||'<p class="mute">아직 저장한 글이 없어요. 글을 만든 뒤 💾 내 글에 저장을 누르세요.</p>'}
+$('#saveMine').onclick=async()=>{if(!out)return;if(!me){toast('회원가입(무료)하면 글을 저장할 수 있어요');openAcct('join');return}
+  const L=await myPosts();if(L.length>=CONFIG.maxSaved){if(!confirm(`저장은 ${CONFIG.maxSaved}편까지예요. 가장 오래된 글을 지우고 저장할까요?`))return;await dbDel(L[L.length-1].key)}
+  toast('사진을 가장 작은 크기로 줄여 저장하는 중이에요...');
+  const imgs=[];for(const p of photos)if(p.file)imgs.push(await shrink(p.file,480,.5));
+  const now=Date.now();await dbPut({key:me+':'+now,user:me,saved:now,exp:now+CONFIG.keepDays*DAY,titles:out.titles,blocks:out.blocks,tags:out.tags,kw:out.kw,kw2:out.kw2,imgs,caps:photos.map(p=>p.cap),stages:photos.map(p=>p.stage)});
+  renderMine();toast(`내 글에 저장했어요 (${CONFIG.keepDays}일 보관)`)};
+document.addEventListener('click',async e=>{
+  const o=e.target.closest('[data-mopen]');if(o){const x=(await myPosts()).find(v=>v.key===o.dataset.mopen);if(!x)return;
+    photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];
+    for(let i=0;i<x.imgs.length;i++){const b=await (await fetch(x.imgs[i])).blob();const f=new File([b],`saved${i+1}.jpg`,{type:'image/jpeg'});photos.push({file:f,url:URL.createObjectURL(f),stage:x.stages[i]||'after',cap:x.caps[i]||'',manual:true})}
+    out={titles:x.titles,blocks:x.blocks,tags:x.tags,kw:x.kw,kw2:x.kw2,photoCount:x.imgs.length};renderPhotos();render(false);toast('저장한 글을 불러왔어요');return}
+  const d=e.target.closest('[data-mdel]');if(d){if(!confirm('이 글을 지울까요?'))return;await dbDel(d.dataset.mdel);renderMine();toast('지웠어요')}
+});
+function acctUI(){$('#loginBtn').textContent=me?`${me}님 · 로그아웃`:'로그인·회원가입';renderMine()}
+
 /* ---------------- 결제 표시 ---------------- */
 function payInfo(){
   $('#heroPrice').textContent=`글 1건 ${won(CONFIG.price)}`;$('#pPrice').textContent=won(CONFIG.price);$('#cmpPrice').textContent=`글 1건 ${won(CONFIG.price)} · 월정액 ${CONFIG.monthly}`;
@@ -394,6 +464,7 @@ function payInfo(){
   $('#pBank').textContent=CONFIG.bankName;$('#pAcct').textContent=CONFIG.accountNo;$('#pHolder').textContent=CONFIG.accountHolder;$('#pContact').textContent=CONFIG.contact;
   $('#taxNote').textContent=CONFIG.taxNotice;$('#taxNote2').textContent=CONFIG.taxNotice;
   $('#pp1').textContent=won(CONFIG.price);$('#pp10').textContent=won(CONFIG.price*10);$('#pp30').textContent=won(CONFIG.price*30);$('#ppM').textContent=CONFIG.monthly;
+  const masked=/\*/.test(CONFIG.accountNo);$('#cpAcct').hidden=masked;$('#cpAcct2').hidden=masked;$('#maskNote').hidden=!masked;
   $('#qBank').textContent=CONFIG.bankName;$('#qAcct').textContent=CONFIG.accountNo;$('#qHolder').textContent=CONFIG.accountHolder;$('#qContact').textContent=CONFIG.contact;
   const m=new Date().toISOString().slice(0,7);$('#monthCount').textContent=(st.month&&st.month[m])||0;
 }
@@ -405,7 +476,7 @@ if(clean($('#bizArea').value)||st.str.length)$('#bizSum').textContent='(입력�
 $('#useFaq').checked=st.useFaq!==false;$('#wm').checked=st.wm!==false;
 $$('input[name=mapw]').forEach(r=>r.checked=r.value===st.mapw);
 if(!/가상 업체/.test($('#biz').value))st.demoMode=false;
-showParsed();payInfo();renderPhotos();renderHist();genLabel();showRnd();
+showParsed();payInfo();renderPhotos();renderHist();genLabel();showRnd();acctUI();
 })();
 
 /* ---------------- 샘플 글 (블로그식 목록·본문) ---------------- */
