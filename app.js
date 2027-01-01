@@ -321,7 +321,7 @@ function samplePhoto(i,n,label){return new Promise(ok=>{const c=document.createE
   c.toBlob(b=>ok(new File([b],`sample${i+1}.jpg`,{type:'image/jpeg'})),'image/jpeg',.8)})}
 async function randomFill(){
   const k=st.trade;const t=TRADES[k];st.steps=t.steps.map(([n,d])=>({on:true,name:n,memo:'',def:d}));renderSteps();$('#tips').value=t.tips;
-  $('#biz').value=`${rpick(RND.biz)} ${RND.tail[k]} (가상 업체)`;$('#phone').value='010-0000-0000';
+  const mb=me&&users()[me]&&users()[me].biz;if(mb&&mb.biz){$('#biz').value=mb.biz;$('#phone').value=mb.phone||$('#phone').value}else{$('#biz').value=`${rpick(RND.biz)} ${RND.tail[k]} (가상 업체)`;$('#phone').value='010-0000-0000'}
   $('#job').value=rpick(t.jobs||[t.job]);$('#place').value=rpick(RND.place);
   const bt=/빌라/.test($('#place').value)?'빌라':/빌딩/.test($('#place').value)?'사무실':/오피스텔/.test($('#place').value)?'오피스텔':'아파트';st.btype=bt;
   st.days=rpick(['당일','1일','2일','3일']);
