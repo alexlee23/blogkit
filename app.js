@@ -81,6 +81,7 @@ function renderPhotos(){
    <input data-pcap="${i}" value="${esc(p.cap)}" placeholder="설명 (선택)" style="margin-top:6px">
    <div class="ctl"><button class="sm" type="button" data-pup="${i}">↑</button><button class="sm" type="button" data-pdn="${i}">↓</button><button class="sm" type="button" data-pdel="${i}">빼기</button></div></div></div>`).join('');
   $('#photoTools').hidden=!photos.length||!out;
+  cmpPreview();
 }
 function renderPhotosSel(){$$('[data-pst]').forEach(s=>{s.innerHTML=stageOptions(photos[+s.dataset.pst].stage)})}
 function addFiles(list){let n=0;for(const f of list){if(!/^image\//.test(f.type))continue;if(photos.length>=40){toast('사진은 40장까지예요');break}photos.push({file:f,url:URL.createObjectURL(f),stage:'after',cap:'',manual:false});n++}if(n)toast(`사진 ${n}장을 넣었어요`);renderPhotos()}
@@ -90,7 +91,7 @@ $('#files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 ['dragover','dragenter'].forEach(t=>$('#drop').addEventListener(t,e=>{e.preventDefault();$('#drop').classList.add('hot')}));
 ['dragleave','drop'].forEach(t=>$('#drop').addEventListener(t,e=>{e.preventDefault();$('#drop').classList.remove('hot')}));
 $('#drop').addEventListener('drop',e=>addFiles(e.dataTransfer.files));
-$('#photos').addEventListener('change',e=>{const t=e.target;if(t.dataset.pst!=null){const p=photos[+t.dataset.pst];p.stage=t.value;p.manual=true}});
+$('#photos').addEventListener('change',e=>{const t=e.target;if(t.dataset.pst!=null){const p=photos[+t.dataset.pst];p.stage=t.value;p.manual=true;cmpPreview()}});
 $('#photos').addEventListener('input',e=>{const t=e.target;if(t.dataset.pcap!=null)photos[+t.dataset.pcap].cap=t.value});
 $('#photos').addEventListener('click',e=>{
   const mv=(i,j)=>{if(j<0||j>=photos.length)return;[photos[i],photos[j]]=[photos[j],photos[i]];photos[i].manual=photos[j].manual=true;renderPhotos()};
@@ -180,6 +181,7 @@ function build(seed){
   on.forEach(s=>{S(clean(s.name));putPhotos('s'+s.i);const m=lines(s.memo);if(m.length)m.forEach(l=>P(sent(l)));else if(s.def)P(s.def)});
   if(d.mat){S('사용한 자재와 규격');lines(d.mat).forEach(l=>P('- '+l.replace(/^[-·•]\s*/,'')));P(pick(r,['자재는 현장 상태와 고객님 취향에 맞춰 함께 골랐습니다.','자재는 고객님과 샘플을 보며 함께 정했습니다.']))}
   S(`${place} ${job}, 시공 완료`);putPhotos('after');
+  const withCmp=hasCmp();if(withCmp)blocks.push({t:'photo',n:photos.length+1,cmp:true,cap:`${R.dong} ${job} 시공 전후 비교`.replace(/\s+/g,' ')});
   if(resS.length)resS.forEach(l=>P(l));else P(pick(r,[`${job} 작업을 깔끔하게 마무리했습니다.`,`모든 작업을 마치고 고객님과 함께 결과를 확인했습니다.`]));
   if(d.memo){BL();lines(d.memo).forEach(l=>Bd(sent(l)))}
   photos.forEach((p,i)=>{if(!used.has(i)){used.add(i);blocks.push({t:'photo',n:i+1,cap:clean(p.cap)||'현장 사진'})}});
@@ -204,7 +206,7 @@ function build(seed){
   ])];
   const nz=s=>String(s).replace(/[^0-9A-Za-z가-힣]/g,'');
   const tags=[...new Set([nz(R.siShort+job),nz(R.dong+job),B?nz(B+job):'',nz(R.siShort+t.short),nz(R.dong+t.short),R.gu?nz(R.gu.replace(/[구군]$/,'')+job):'',nz(job),...t.tags,nz(job+'후기'),nz(R.siShort+job+'비용'),nz(d.biz)].filter(x=>x&&x.length>1))].slice(0,15);
-  return{titles,blocks,tags,kw,kw2:clean(R.dong+' '+job),photoCount:photos.length,date:new Date().toISOString().slice(0,10)};
+  return{titles,blocks,tags,kw,kw2:clean(R.dong+' '+job),photoCount:photos.length+(withCmp?1:0),cmp:withCmp,date:new Date().toISOString().slice(0,10)};
 }
 
 /* ---------------- 출력 ---------------- */
@@ -212,12 +214,12 @@ function toHTML(o){return o.blocks.map(b=>{
   if(b.t==='blank')return'<p><br></p>';
   if(b.t==='h')return`<p><b><span style="font-size:19px">${esc(b.text)}</span></b></p>`;
   if(b.t==='b')return`<p><b>${esc(b.text)}</b></p>`;
-  if(b.t==='photo')return`<p class="phmark"><span style="color:#e8590c"><b>▶ 사진 ${b.n} 넣는 곳 (사진을 넣고 이 줄은 지우세요)</b></span></p><p style="text-align:center"><b>${esc(b.cap)}</b></p>`;
+  if(b.t==='photo')return`<p class="phmark"><span style="color:#e8590c"><b>▶ 사진 ${b.n}${b.cmp?' (전후 비교)':''} 넣는 곳 (사진을 넣고 이 줄은 지우세요)</b></span></p><p style="text-align:center"><b>${esc(b.cap)}</b></p>`;
   if(b.t==='map')return`<p><br></p><p class="mapmark"><span style="color:#1d4ed8"><b>▶ 지도 넣는 곳: 블로그 '장소' 버튼 → "${esc(b.q)}" 검색 (넣고 이 줄은 지우세요)</b></span></p>`;
   return`<p>${esc(b.text)}</p>`}).join('')}
 function toText(o){return o.blocks.map(b=>{
   if(b.t==='blank')return'';
-  if(b.t==='photo')return`▶ 사진 ${b.n} 넣는 곳 (사진을 넣고 이 줄은 지우세요)\n${b.cap}`;
+  if(b.t==='photo')return`▶ 사진 ${b.n}${b.cmp?' (전후 비교)':''} 넣는 곳 (사진을 넣고 이 줄은 지우세요)\n${b.cap}`;
   if(b.t==='map')return`\n▶ 지도 넣는 곳: 블로그 '장소' 버튼 → "${b.q}" 검색 (넣고 이 줄은 지우세요)`;
   return b.text}).join('\n')}
 function render(keepTitle){
@@ -279,6 +281,28 @@ $('#cpMapQ').onclick=()=>{const q=mapQ();if(!q){toast('지도 넣지 않음으�
 $('#cpAcct').onclick=()=>copyText(`${CONFIG.bankName} ${CONFIG.accountNo} ${CONFIG.accountHolder}`,'계좌를');
 $('#wm').onchange=()=>{st.wm=$('#wm').checked;save()};
 
+/* ---------------- 전후 비교 사진 ---------------- */
+function cmpPair(){const b=photos.findIndex(p=>p.stage==='before');let f=-1;photos.forEach((p,i)=>{if(p.stage==='after')f=i});return b>-1&&f>-1&&b!==f?[b,f]:null}
+const hasCmp=()=>st.cmp!==false&&!!cmpPair();
+const loadImg=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src});
+async function cmpCanvas(cell){const pr=cmpPair();if(!pr)return null;
+  const [A,B]=await Promise.all(pr.map(i=>loadImg(photos[i].url)));
+  const g=Math.round(cell*.03),W=cell*2+g*3,H=cell+g*2;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  [[A,'시공 전','#5f6670'],[B,'시공 후','#2d6cdf']].forEach(([im,lb,col],k)=>{const s=Math.min(im.naturalWidth,im.naturalHeight),sx=(im.naturalWidth-s)/2,sy=(im.naturalHeight-s)/2,dx=g+k*(cell+g);
+    x.drawImage(im,sx,sy,s,s,dx,g,cell,cell);const fs=Math.max(12,Math.round(cell/16));x.font=`800 ${fs}px sans-serif`;const tw=x.measureText(lb).width;
+    x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(dx+fs*.6,g+fs*.6,tw+fs*1.2,fs*1.9,fs*.95):x.rect(dx+fs*.6,g+fs*.6,tw+fs*1.2,fs*1.9);x.fill();x.fillStyle='#fff';x.fillText(lb,dx+fs*1.2,g+fs*1.9)});
+  const biz=clean($('#biz').value),ph=clean($('#phone').value);
+  if(st.wm&&biz&&!st.demoMode){const fs=Math.max(11,Math.round(cell/30));x.font=`700 ${fs}px sans-serif`;const tx=`${biz}  ${ph}`;const tw=x.measureText(tx).width;x.fillStyle='rgba(0,0,0,.45)';x.fillRect(W-g-tw-fs*1.4,H-g-fs*2.1,tw+fs*1.4,fs*2.1);x.fillStyle='#fff';x.fillText(tx,W-g-tw-fs*.7,H-g-fs*.7)}
+  return c}
+let cmpTick=0;
+async function cmpPreview(){const w=$('#cmpWrap');if(!w)return;w.hidden=photos.length<2;$('#cmpOn').checked=st.cmp!==false;const img=$('#cmpPrev');
+  if(photos.length<2||st.cmp===false){img.hidden=true;return}
+  if(!cmpPair()){img.hidden=true;$('#cmpMsg').textContent="사진 단계에서 '시공 전' 사진과 '완성' 사진이 하나씩 있어야 만들어져요.";return}
+  $('#cmpMsg').textContent="'시공 전' 첫 사진과 '완성' 마지막 사진을 나란히 붙여 글의 시공 완료 부분에 넣어요.";
+  const my=++cmpTick;try{const c=await cmpCanvas(300);if(my!==cmpTick||!c)return;img.src=c.toDataURL('image/jpeg',.8);img.hidden=false}catch(e){img.hidden=true}}
+$('#cmpOn').onchange=()=>{st.cmp=$('#cmpOn').checked;save();cmpPreview();if(out)toast('글 만들기를 다시 누르면 반영돼요')};
+
 /* ---------------- 사진 정리 (번호·크기·위치정보 제거·업체명) ---------------- */
 const pad=n=>String(n).padStart(2,'0');
 async function processPhotos(){
@@ -292,6 +316,7 @@ async function processPhotos(){
     const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));
     res.push({name:`${pad(i+1)}_${stageLabel(p.stage).replace(/[\\/:*?"<>|\s]/g,'')}.jpg`,blob});
   }
+  if(hasCmp()){const c=await cmpCanvas(640);if(c){const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));res.push({name:`${pad(photos.length+1)}_전후비교.jpg`,blob})}}
   return res;
 }
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -377,7 +402,8 @@ $('#codeBtn').onclick=()=>{const c=BKCODE.parse($('#codeIn').value);
   if(pay.used.includes(c.code)){toast('이 기기에서 이미 넣은 코드예요');return}
   pay.used.push(c.code);
   if(c.months){const base=monthlyOn()?new Date(pay.until):new Date();base.setMonth(base.getMonth()+c.months);pay.until=base.toISOString().slice(0,10);toast(`월정액이 ${pay.until}까지 켜졌어요`)}
-  else{pay.credits+=c.posts;toast(`글 ${c.posts}건이 충전됐어요`)}
+  else{pay.credits+=c.posts;toast(`글 ${c.posts}건이 충전됐어요`);
+    if(couponOn()&&confirm(`이번 결제에 가입 쿠폰(${CONFIG.joinCouponPct||50}%)을 쓰셨나요? 쓰셨다면 '확인'을 눌러 주세요`)){const u=users();u[me].coupon={...u[me].coupon,used:true,usedOn:today()};saveUsers(u);renderCoupon()}}
   savePay();genLabel();$('#codeIn').value='';setTimeout(()=>{location.hash='write'},900)};
 $('#cpAcct2').onclick=()=>copyText(`${CONFIG.bankName} ${CONFIG.accountNo} ${CONFIG.accountHolder}`,'계좌를');
 
@@ -399,6 +425,7 @@ $('#cpAll').onclick=async()=>{if(!out)return;const msg=$('#cpAllMsg');
   if(!files.length){msg.textContent='사진이 없어서 글만 복사해요.'}
   else msg.textContent='사진을 블로그용 크기로 줄이는 중이에요...';
   try{const imgs=[];for(const p of photos)imgs.push(p.file?await shrink(p.file,900,.72):(p.data||''));
+    if(out.blocks.some(b=>b.cmp)&&cmpPair()){const c=await cmpCanvas(450);if(c)imgs[photos.length]=c.toDataURL('image/jpeg',.72)}
     const html=`<div>${htmlWithImages(out,imgs)}</div>`;const kb=Math.round(html.length/1024);
     try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([toText(out)],{type:'text/plain'})})])}catch(e){fallbackCopy(html,true)}
     window.__bk_cpall={kb,imgs:imgs.filter(Boolean).length};
@@ -424,8 +451,8 @@ $('#jDup').onclick=()=>{const id=$('#jId').value.trim();if(!idOk(id)){$('#jIdMsg
 $('#jGo').onclick=async()=>{const id=$('#jId').value.trim(),pw=$('#jPw').value,em=$('#jEmail').value.trim();
   if(!idOk(id))return toast('아이디는 영문·숫자 8글자 이하예요');if(dupChecked!==id)return toast('아이디 중복확인을 눌러 주세요');
   if(pw.length<2)return toast('비밀번호는 2글자 이상이에요');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('이메일 주소를 확인해 주세요');
-  const u=users();u[id]={pw:await hashPw(id,pw),email:em,created:new Date().toISOString().slice(0,10),biz:{biz:$('#jBiz').value.trim(),phone:$('#jPhone').value.trim(),bizArea:$('#jArea').value.trim(),years:$('#jYears').value.trim(),bizAddr:$('#jAddr').value.trim()}};
-  saveUsers(u);me=id;localStorage.setItem(SK,id);$('#acct').hidden=true;autofill();acctUI();toast(`${id}님, 가입을 환영해요`)};
+  const u=users();u[id]={pw:await hashPw(id,pw),email:em,created:new Date().toISOString().slice(0,10),biz:{biz:$('#jBiz').value.trim(),phone:$('#jPhone').value.trim(),bizArea:$('#jArea').value.trim(),years:$('#jYears').value.trim(),bizAddr:$('#jAddr').value.trim()},coupon:{pct:CONFIG.joinCouponPct||50,used:false,issued:today()}};
+  saveUsers(u);me=id;localStorage.setItem(SK,id);$('#acct').hidden=true;autofill();acctUI();toast(`${id}님, 가입을 환영해요. 첫 결제 ${CONFIG.joinCouponPct||50}% 쿠폰을 드렸어요`)};
 $('#lGo').onclick=async()=>{const id=$('#lId').value.trim(),pw=$('#lPw').value;const u=users()[id];
   if(!u||u.pw!==await hashPw(id,pw))return toast('아이디나 비밀번호가 맞지 않아요');me=id;localStorage.setItem(SK,id);$('#acct').hidden=true;autofill();acctUI();toast(`${id}님, 반가워요`)};
 function autofill(){const u=users()[me];if(!u)return;Object.entries(u.biz||{}).forEach(([k,v])=>{if(v&&$('#'+k)&&!clean($('#'+k).value)){$('#'+k).value=v}});if(st.demoMode&&u.biz&&u.biz.biz){$('#biz').value=u.biz.biz;$('#phone').value=u.biz.phone||$('#phone').value}save();mapLink()}
@@ -455,7 +482,20 @@ document.addEventListener('click',async e=>{
     out={titles:x.titles,blocks:x.blocks,tags:x.tags,kw:x.kw,kw2:x.kw2,photoCount:x.imgs.length};renderPhotos();render(false);toast('저장한 글을 불러왔어요');return}
   const d=e.target.closest('[data-mdel]');if(d){if(!confirm('이 글을 지울까요?'))return;await dbDel(d.dataset.mdel);renderMine();toast('지웠어요')}
 });
-function acctUI(){$('#loginBtn').textContent=me?`${me}님 · 로그아웃`:'로그인·회원가입';renderMine()}
+function acctUI(){$('#loginBtn').textContent=me?`${me}님 · 로그아웃`:'로그인·회원가입';renderMine();renderCoupon()}
+
+/* ---------------- 가입 쿠폰 (결제 1회 할인) ---------------- */
+const cpnOf=()=>{const u=me&&users()[me];return u&&u.coupon||null};
+const couponOn=()=>{const c=cpnOf();return!!(c&&!c.used)};
+function renderCoupon(){const pct=CONFIG.joinCouponPct||50,k=1-pct/100,c=cpnOf();
+  const p=n=>won(Math.round(CONFIG.price*n*k));
+  const html=couponOn()?`🎁 <b>${esc(me)}</b>님 가입 쿠폰 <b>${pct}%</b> (1회): 이번 한 번은 할인된 금액만 입금하세요. 글 1건 <b>${p(1)}</b> · 10건 <b>${p(10)}</b> · 30건 <b>${p(30)}</b> (월정액 제외). 코드를 요청할 때 <b>"가입 쿠폰 사용, 아이디 ${esc(me)}"</b>라고 같이 적어 주세요.`
+    :c?`가입 쿠폰(${pct}%)은 ${esc(c.usedOn||'')}에 쓰셨어요.`
+    :`🎁 회원가입(무료)하면 <b>첫 결제를 ${pct}% 할인</b>해 드려요 (1회). <button class="sm" type="button" data-join>가입하기</button>`;
+  ['#cpnBox','#cpnLine'].forEach(s=>{const el=$(s);if(el)el.innerHTML=html});
+  const hc=$('#heroCpn');if(hc)hc.textContent=couponOn()?`🎁 ${pct}% 쿠폰 있음 (결제 1회)`:c?'회원 이용 중':`🎁 회원가입하면 첫 결제 ${pct}% 할인`;
+  const jc=$('#jCpn');if(jc)jc.innerHTML=`🎁 가입하면 <b>첫 결제 ${pct}% 할인 쿠폰(1회)</b>을 드려요.`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-join]'))openAcct('join')});
 
 /* ---------------- 결제 표시 ---------------- */
 function payInfo(){
@@ -467,7 +507,33 @@ function payInfo(){
   const masked=/\*/.test(CONFIG.accountNo);$('#cpAcct').hidden=masked;$('#cpAcct2').hidden=masked;$('#maskNote').hidden=!masked;
   $('#qBank').textContent=CONFIG.bankName;$('#qAcct').textContent=CONFIG.accountNo;$('#qHolder').textContent=CONFIG.accountHolder;$('#qContact').textContent=CONFIG.contact;
   const m=new Date().toISOString().slice(0,7);$('#monthCount').textContent=(st.month&&st.month[m])||0;
+  renderCoupon();renderFaq();
 }
+
+/* ---------------- 자주 묻는 질문 ---------------- */
+function renderFaq(){const P=won(CONFIG.price),pct=CONFIG.joinCouponPct||50,ct=CONFIG.contact;
+  const G=[['가격·결제',[
+    ['가격은 얼마인가요?',`글 1건에 ${P}이에요. 10건은 ${won(CONFIG.price*10)}, 30건은 ${won(CONFIG.price*30)}이고, 월정액은 ${CONFIG.monthly}이에요. AI 사용료나 프로그램 설치비 같은 추가 비용은 없어요.`],
+    ['돈 내기 전에 써 볼 수 있나요?',`네. 기기마다 ${CONFIG.freeTries??1}번은 무료로 실제 글을 만들 수 있어요. 업종을 고른 뒤 🎲 랜덤 버튼으로 채운 체험용 글은 횟수 제한 없이 무료예요(체험용 문구가 함께 들어가요).`],
+    ['가입 쿠폰은 어떻게 쓰나요?',`회원가입하면 ${pct}% 할인 쿠폰 1장을 드려요. 결제 안내에 할인된 금액이 보이니 그 금액만 입금하시고, 코드를 요청할 때 "가입 쿠폰 사용, 아이디"를 같이 적어 주세요. 쿠폰은 업체(입금자명)마다 한 번이고 월정액에는 쓸 수 없어요.`],
+    ['결제는 어떻게 하나요?',`계좌이체로 입금하신 뒤 ${ct}로 업체명, 입금자명, 원하는 건수를 보내 주시면 이용 코드를 보내 드려요. 코드를 '결제·이용 코드' 화면에 넣으면 바로 쓸 수 있어요.`],
+    ['환불되나요?','이용 코드를 넣기 전이라면 전액 돌려 드려요. 코드를 넣은 뒤에는 쓰지 않은 건수만큼 돌려 드려요. 문의처로 연락 주세요.'],
+    ['현금영수증은요?',CONFIG.taxNotice]]],
+  ['사용법',[
+    ['블로그에 자동으로 올라가나요?','아니요. 완성된 글을 복사해서 사장님 블로그 글쓰기 화면에 직접 붙여넣는 방식이에요. 그래서 블로그 아이디나 비밀번호를 알려 주실 필요가 없어요.'],
+    ['휴대폰으로도 되나요?','네. 현장에서 찍은 사진을 휴대폰에서 바로 골라 글을 만들 수 있어요. 앱 설치도 필요 없어요.'],
+    ['사진은 몇 장 넣어야 하나요?','한 장부터 40장까지 넣을 수 있고, 검색에 잘 걸리려면 10장 이상을 권해요. 시공 전 사진과 완성 사진이 있으면 둘을 나란히 붙인 전후 비교 사진도 자동으로 만들어 드려요.'],
+    ['붙여넣었는데 사진이 안 들어가요','블로그에 따라 붙여넣은 사진을 받지 않기도 해요. 그럴 땐 \'사진 한 번에 받기(ZIP)\'로 번호 붙은 사진을 받아 사진 자리에 순서대로 넣어 주세요.'],
+    ['같은 글을 여러 블로그에 써도 되나요?','그대로 여러 곳에 올리면 비슷한 글로 보여 검색에서 불리할 수 있어요. \'다른 문장으로 다시\'를 눌러 문장을 바꿔 쓰세요.'],
+    ['검색 상위 노출이 보장되나요?','보장할 수는 없어요. 상위에 뜨는 시공 후기 글의 형식과 점검표를 맞춰 드리지만, 순위는 블로그의 활동 이력에도 달려 있어요.'],
+    ['우리 업종이 목록에 없어요','\'기타 시공\'을 고르고 공사 이름을 직접 적으면 같은 형식으로 글이 만들어져요.']]],
+  ['회원·사진 보관',[
+    ['꼭 가입해야 하나요?',`아니요. 가입 없이도 글을 만들 수 있어요. 가입하면 업체 정보가 자동으로 채워지고, 글을 ${CONFIG.maxSaved}편까지 저장할 수 있고, ${pct}% 쿠폰도 드려요.`],
+    ['다른 휴대폰에서 로그인이 안 돼요','간편 회원은 가입한 기기(브라우저)에만 저장돼요. 다른 기기에서는 그 기기에서 새로 가입해 주세요.'],
+    ['저장한 글은 얼마나 보관되나요?',`회원은 ${CONFIG.maxSaved}편까지 저장할 수 있고, 저장한 날부터 ${CONFIG.keepDays}일 뒤 자동으로 지워져요. 사진은 가장 작은 크기로 줄여서 보관해요.`],
+    ['사진이나 정보가 어디로 보내지나요?','아니요. 사진과 입력한 내용은 사장님 휴대폰·PC 안에서만 처리돼요. 사진을 정리해 받거나 복사할 때는 사진 속 위치 정보(GPS)도 지워져서 손님 집 위치가 새어 나가지 않아요.'],
+    ['브라우저 기록을 지웠더니 남은 건수가 없어졌어요',`남은 건수와 회원 정보는 그 기기에 저장돼서, 기록을 지우면 함께 지워져요. 받은 이용 코드를 갖고 ${ct}로 연락 주세요.`]]]];
+  $('#faqList').innerHTML='<span class="chip">도움말</span>'+G.map(([g,L])=>`<h2>${esc(g)}</h2>`+L.map(([q,t])=>`<details><summary>${esc(q)}</summary><p>${esc(t)}</p></details>`).join('')).join('')+'<div class="row" style="margin-top:22px"><a href="#write"><button class="pri" type="button">글 만들러 가기</button></a><a href="#payment"><button type="button">결제·이용 코드</button></a></div>';}
 
 /* ---------------- 시작 ---------------- */
 const had=load();renderTrades();
@@ -511,9 +577,9 @@ function post(id){
 }
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
-  const isS=h==='samples'||h.startsWith('sample/'),isP=h==='payment';
-  $('#pageMain').hidden=isS||isP;$('#pageSamples').hidden=!isS;$('#pagePay').hidden=!isP;
-  if(isP){window.scrollTo(0,0);return}
+  const isS=h==='samples'||h.startsWith('sample/'),isP=h==='payment',isF=h==='faq';
+  $('#pageMain').hidden=isS||isP||isF;$('#pageSamples').hidden=!isS;$('#pagePay').hidden=!isP;$('#pageFaq').hidden=!isF;
+  if(isP||isF){window.scrollTo(0,0);return}
   if(!isS){if(h&&h!=='payment'){const el=document.getElementById(h);if(el)setTimeout(()=>el.scrollIntoView(),0)}return}
   if(h.startsWith('sample/')){$('#sList').hidden=true;$('#sPost').hidden=false;post(h.slice(7))}
   else{$('#sList').hidden=false;$('#sPost').hidden=true;list()}
