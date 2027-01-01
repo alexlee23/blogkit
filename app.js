@@ -40,7 +40,7 @@ document.addEventListener('click',e=>{
 $('#job').addEventListener('input',()=>renderChips());
 
 /* ---------------- 업종·공정 ---------------- */
-function renderTrades(){$('#trades').innerHTML=Object.entries(TRADES).map(([k,t])=>`<button type="button" data-tr="${k}" class="${k===st.trade?'on':''}">${esc(t.label)}</button>`).join('')}
+function renderTrades(){$('#trades').innerHTML=Object.entries(TRADES).map(([k,t])=>`<button type="button" data-tr="${k}" class="${k===st.trade&&st.tradePicked?'on':''}">${esc(t.label)}</button>`).join('')}
 function setTrade(k,fill){
   st.trade=k;const t=TRADES[k];renderTrades();
   st.steps=t.steps.map(([n,d])=>({on:true,name:n,memo:'',def:d}));
@@ -51,7 +51,7 @@ function renderSteps(){
   $('#steps').innerHTML=st.steps.map((s,i)=>`<div class="st"><div class="hd"><input type="checkbox" data-son="${i}" ${s.on?'checked':''} aria-label="${esc(s.name)} 넣기"><input class="nm" data-sname="${i}" value="${esc(s.name)}" aria-label="공정 이름"><button class="sm" type="button" data-sup="${i}" aria-label="위로">↑</button><button class="sm" type="button" data-sdel="${i}" aria-label="빼기">×</button></div><textarea rows="1" data-smemo="${i}" placeholder="한 일 (비우면: ${esc(s.def||'')})">${esc(s.memo)}</textarea></div>`).join('');
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-tr]');if(b){setTrade(b.dataset.tr,true);toast(TRADES[b.dataset.tr].label+' 틀로 바꿨어요');return}
+  const b=e.target.closest('[data-tr]');if(b){st.tradePicked=true;setTrade(b.dataset.tr,true);showRnd();toast(TRADES[b.dataset.tr].label+' 틀로 바꿨어요. 🎲 랜덤 버튼도 눌러 볼 수 있어요');return}
   const u=e.target.closest('[data-sup]');if(u){const i=+u.dataset.sup;if(i>0){[st.steps[i-1],st.steps[i]]=[st.steps[i],st.steps[i-1]];renderSteps();renderPhotos();save()}return}
   const d=e.target.closest('[data-sdel]');if(d){st.steps.splice(+d.dataset.sdel,1);renderSteps();renderPhotos();save()}
 });
@@ -132,6 +132,7 @@ const sent=s=>{s=clean(s);if(!s)return'';return/[.!?"']$/.test(s)?s:s+'.'};
 const lines=s=>String(s||'').split(/\n+/).map(clean).filter(Boolean);
 const val=k=>String($('#'+k).value).trim();
 function validate(){
+  if(!st.tradePicked){toast('1단계에서 업종을 먼저 골라 주세요');$('#trades').scrollIntoView({behavior:'smooth',block:'center'});return false}
   const need=[['biz','업체명'],['phone','연락처'],['place','공사한 곳'],['job','공사 이름']];
   for(const [k,l] of need)if(!clean(val(k))){toast(l+'을(를) 적어 주세요');$('#'+k).focus();return false}
   if(!region().dong){toast('공사한 곳에 동 이름까지 적어 주세요 (예: 부천시 상동)');$('#place').focus();return false}
@@ -319,7 +320,7 @@ function samplePhoto(i,n,label){return new Promise(ok=>{const c=document.createE
   x.fillStyle='rgba(0,0,0,.55)';x.font='700 64px sans-serif';x.textAlign='center';x.fillText(`체험용 사진 ${i+1}/${n}`,480,340);x.font='500 40px sans-serif';x.fillText(label,480,410);
   c.toBlob(b=>ok(new File([b],`sample${i+1}.jpg`,{type:'image/jpeg'})),'image/jpeg',.8)})}
 async function randomFill(){
-  const keys=Object.keys(TRADES).filter(k=>k!=='etc');const k=rpick(keys);setTrade(k,true);const t=TRADES[k];
+  const k=st.trade;const t=TRADES[k];st.steps=t.steps.map(([n,d])=>({on:true,name:n,memo:'',def:d}));renderSteps();$('#tips').value=t.tips;
   $('#biz').value=`${rpick(RND.biz)} ${RND.tail[k]} (가상 업체)`;$('#phone').value='010-0000-0000';
   $('#job').value=rpick(t.jobs||[t.job]);$('#place').value=rpick(RND.place);
   const bt=/빌라/.test($('#place').value)?'빌라':/빌딩/.test($('#place').value)?'사무실':/오피스텔/.test($('#place').value)?'오피스텔':'아파트';st.btype=bt;
@@ -334,7 +335,16 @@ async function randomFill(){
   st.demoMode=true;renderChips();showParsed();renderPhotos();genLabel();save();
   toast('랜덤 체험 내용으로 채웠어요. 아래 글 만들기를 눌러 보세요');
 }
-$('#demo').onclick=randomFill;$('#demo2').onclick=()=>{randomFill().then(()=>window.scrollTo({top:0,behavior:'smooth'}))};
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const face=n=>{$('#diceFace').innerHTML=[...Array(9)].map((_,i)=>PIPS[n].includes(i)?`<b class="${n===1?'one':''}"></b>`:'<span></span>').join('')};
+function rollDice(){return new Promise(done=>{const d=$('#dice');d.hidden=false;d.classList.remove('out','roll');void d.offsetWidth;d.classList.add('roll');
+  let n=1;face(1+Math.floor(Math.random()*6));const iv=setInterval(()=>{n=1+Math.floor(Math.random()*6);face(n)},85);
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(()=>{clearInterval(iv);face(n);setTimeout(()=>{d.classList.add('out');setTimeout(()=>{d.hidden=true;d.classList.remove('out','roll')},380);done(n)},still?200:350)},still?500:1150)})}
+let rolling=false;
+async function diceFill(){if(rolling)return;rolling=true;const p=randomFill();await rollDice();await p;rolling=false}
+$('#demo').onclick=diceFill;$('#demo2').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});diceFill()};
+function showRnd(){const on=!!st.tradePicked;$('#rndBox').hidden=!on;$('#demo2').hidden=!on;$('#rndLabel').textContent=`${TRADES[st.trade].label} 랜덤으로 채워 보기`}
 ['biz','phone','place'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(st.demoMode&&!/가상 업체|○○/.test($('#biz').value+$('#place').value)){st.demoMode=false;genLabel()}}));
 $('#files').addEventListener('change',()=>{if(st.demoMode){photos=photos.filter(p=>!p.demo);renderPhotos();if(!/가상 업체/.test($('#biz').value)){st.demoMode=false;genLabel()}}});
 
@@ -395,7 +405,7 @@ if(clean($('#bizArea').value)||st.str.length)$('#bizSum').textContent='(입력�
 $('#useFaq').checked=st.useFaq!==false;$('#wm').checked=st.wm!==false;
 $$('input[name=mapw]').forEach(r=>r.checked=r.value===st.mapw);
 if(!/가상 업체/.test($('#biz').value))st.demoMode=false;
-showParsed();payInfo();renderPhotos();renderHist();genLabel();
+showParsed();payInfo();renderPhotos();renderHist();genLabel();showRnd();
 })();
 
 /* ---------------- 샘플 글 (블로그식 목록·본문) ---------------- */
