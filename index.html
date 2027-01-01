@@ -136,7 +136,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
     <a href="#write">글 만들기</a>
     <a href="#samples">샘플 글</a>
     <a href="#howto">올리는 방법</a>
-    <a href="#pay">결제 안내</a>
+    <a href="#payment">결제·이용 코드</a>
     <a href="#std">상위 노출 기준</a>
   </nav>
 </div></header>
@@ -144,12 +144,12 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 <div id="pageMain">
 <section class="hero"><div class="wrap">
   <h1>시공 끝나고 휴대폰으로 3분,<br><em>시공 후기 블로그 글</em> 완성</h1>
-  <p>업종 누르고, 주소 한 줄 쓰고, 사진 고르고, 손님 문제를 눌러 고르면 끝. 네이버·다음 상위 노출 글 형식대로 제목·본문·사진 자리·태그가 바로 나와요. 설치도, 가입도, AI 키도 필요 없어요.</p>
+  <p>업종 누르고, 주소 한 줄 쓰고, 사진만 고르면 끝. 첫 글은 무료로 만들어 볼 수 있어요. 네이버·다음 상위 노출 글 형식대로 제목·본문·사진 자리·태그가 바로 나와요. 설치도, 가입도, AI 키도 필요 없어요.</p>
   <div class="flow">
-    <div><b>1단계</b>업종 누르기</div>
-    <div><b>2단계</b>공사한 곳 한 줄 + 사진 고르기</div>
-    <div><b>3단계</b>손님 문제·결과 눌러 고르기</div>
-    <div><b>4단계</b>복사해서 블로그에 붙여넣기</div>
+    <div><b>1단계</b>업체명·연락처, 업종 누르기</div>
+    <div><b>2단계</b>공사한 곳 한 줄</div>
+    <div><b>3단계</b>사진 고르기</div>
+    <div><b>끝</b>복사해서 블로그에 붙여넣기</div>
   </div>
   <span class="pricechip" id="heroPrice"></span>
 </div></section>
@@ -158,23 +158,23 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 <div class="cols" id="write">
 <!-- ================= 입력 ================= -->
 <div>
-  <details class="card" id="bizCard" open>
-    <summary><h2 style="display:inline-flex;gap:10px;align-items:center;font-size:20px"><span class="no">0</span>우리 업체 정보 <small class="mute" id="bizSum">(처음 한 번만, 이 기기에 기억돼요)</small></h2></summary>
+  <div class="card">
+    <div class="row sp"><h2 style="font-size:20px;display:flex;gap:10px;align-items:center"><span class="no">1</span>업체·업종</h2><button class="sm dark" id="demo" type="button">🎲 랜덤으로 채워 보기</button></div>
+    <p class="mute" style="margin:4px 0 0">처음이시면 랜덤 버튼으로 1~3단계를 채우고 바로 글 만들기를 눌러 보세요. 업체 정보는 한 번만 넣으면 기억돼요.</p>
     <div class="fg">
       <div><label for="biz">업체명 <span class="req">*</span></label><input id="biz" placeholder="예: 하늘결 도배"></div>
       <div><label for="phone">연락처 <span class="req">*</span></label><input id="phone" inputmode="tel" placeholder="예: 010-1234-5678"></div>
     </div>
-    <div class="fg">
-      <div><label for="bizArea">주 시공 지역 <small>예: 부천·인천</small></label><input id="bizArea"></div>
-      <div><label for="years">경력 <small>(선택) 숫자만</small></label><input id="years" inputmode="numeric" placeholder="예: 15"></div>
-    </div>
-    <label>우리 업체 강점 <small>해당하는 것만 누르세요. 누른 것만 글에 들어가요</small></label>
-    <div class="chips" id="strengths"></div>
-    <label for="bizAddr">업체 주소 <small>(선택, 글 끝 지도에 씀)</small></label><input id="bizAddr" placeholder="예: 부천시 원미구 ○○로 12">
-  </details>
-
-  <div class="card">
-    <h2><span class="no">1</span>업종</h2>
+    <details id="bizCard" style="margin-top:8px"><summary class="mute" style="font-weight:700">업체 소개 더 넣기 (선택) <span id="bizSum"></span></summary>
+      <div class="fg">
+        <div><label for="bizArea">주 시공 지역 <small>예: 부천·인천</small></label><input id="bizArea"></div>
+        <div><label for="years">경력 <small>숫자만</small></label><input id="years" inputmode="numeric" placeholder="예: 15"></div>
+      </div>
+      <label>우리 업체 강점 <small>누른 것만 글에 들어가요</small></label>
+      <div class="chips" id="strengths"></div>
+      <label for="bizAddr">업체 주소 <small>글 끝 지도에 씀</small></label><input id="bizAddr" placeholder="예: 부천시 원미구 ○○로 12">
+    </details>
+    <label>업종 <span class="req">*</span></label>
     <div class="trades" id="trades"></div>
     <label>공사 이름 <small>누르거나 직접 고쳐 쓰세요</small></label>
     <div class="chips" id="jobs"></div>
@@ -192,7 +192,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
   </div>
 
   <div class="card">
-    <h2><span class="no">3</span>사진 <small class="mute">(찍은 순서대로 고르세요)</small></h2>
+    <h2><span class="no">3</span>사진 <span class="req">*</span> <small class="mute">(찍은 순서대로 고르세요)</small></h2>
     <div class="drop" id="drop" tabindex="0" role="button">📷 눌러서 사진 고르기 (여러 장 한 번에)<br><span class="mute">사진은 이 화면 안에서만 쓰고 어디에도 올라가지 않아요</span></div>
     <input type="file" id="files" accept="image/*" multiple hidden>
     <p class="mute" style="margin:8px 0 0">첫 사진은 '시공 전', 마지막 사진은 '완성'으로 자동으로 나눠요. 설명은 비워 두면 알아서 채워요.</p>
@@ -200,7 +200,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
   </div>
 
   <div class="card">
-    <h2><span class="no">4</span>손님 문제와 결과 <small class="mute">(눌러서 고르기)</small></h2>
+    <h2><span class="no">4</span>손님 문제와 결과 <small class="mute">(선택, 고르면 글이 더 좋아져요)</small></h2>
     <label>손님이 말한 문제</label><div class="chips" id="syms"></div>
     <label>결과</label><div class="chips" id="ress"></div>
     <label for="memo">사장님 한마디 <small>(강력 추천) 현장에서 느낀 점 한두 줄. 키보드 마이크로 말해도 돼요</small></label>
@@ -226,9 +226,10 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
     <div class="row" style="margin-top:8px"><button class="sm" id="cpMapQ" type="button">지도 검색어 복사</button><a class="mute" id="mapLink" href="#" target="_blank" rel="noopener">네이버 지도에서 확인 ↗</a></div>
   </details>
 
-  <button class="pri" id="gen" style="width:100%;min-height:56px;font-size:19px">글 만들기</button>
+  <p class="mute" style="text-align:center;margin:0 0 6px">1~3단계만 채우면 글이 만들어져요</p>
+  <button class="pri" id="gen" style="width:100%;min-height:56px;font-size:19px">무료로 만들어 보기 (1회)</button>
   <p class="mute" id="genMsg" style="text-align:center"></p>
-  <div class="row" style="justify-content:center"><button class="sm" id="demo" type="button">예시로 채워 보기</button><button class="sm" id="resetAll" type="button">현장 내용 지우기</button></div>
+  <div class="row" style="justify-content:center"><button class="sm" id="demo2" type="button">🎲 랜덤으로 채워 보기</button><button class="sm" id="resetAll" type="button">현장 내용 지우기</button></div>
 </div>
 
 <!-- ================= 결과 ================= -->
@@ -375,6 +376,44 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
   <article id="sPost" class="spost" hidden></article>
 </div></main>
 </div>
+<!-- ================= 결제·이용 코드 (게시글) ================= -->
+<div id="pagePay" hidden>
+<section class="hero" style="padding:20px 0 24px"><div class="wrap">
+  <h1 style="font-size:clamp(24px,4vw,34px)">결제·이용 코드 안내</h1>
+  <p>무료 1회를 써 보셨다면, 입금 후 받은 이용 코드를 넣고 계속 쓰시면 돼요.</p>
+</div></section>
+<main><div class="wrap">
+<article class="spost">
+  <span class="chip">이용 안내</span>
+  <h1>시공 후기 글 자동 완성, 이렇게 이용하세요</h1>
+  <div class="notice" id="payState"></div>
+  <div class="txt">
+    <p class="sh">1. 가격</p>
+    <p>글 1건 <b id="pp1"></b>이에요. 10건이면 <b id="pp10"></b>, 30건이면 <b id="pp30"></b>이에요.</p>
+    <p>월정액(무제한): <b id="ppM"></b></p>
+    <div class="gap"></div>
+    <p class="sh">2. 입금 계좌</p>
+    <div class="acct" style="margin:6px 0">
+      <div>은행명: <b id="qBank"></b></div><div>계좌번호: <b id="qAcct"></b></div><div>예금주: <b id="qHolder"></b></div>
+      <div class="row" style="margin-top:8px"><button class="sm" id="cpAcct2" type="button">계좌 복사</button></div>
+    </div>
+    <p>입금자명은 <b>업체명</b>으로 해 주세요.</p>
+    <div class="gap"></div>
+    <p class="sh">3. 이용 코드 받기</p>
+    <p>입금하신 뒤 아래 연락처로 <b>업체명, 입금자명, 원하는 건수(또는 월정액)</b>를 보내 주시면 이용 코드를 보내 드려요.</p>
+    <p>문의·코드 요청: <b id="qContact"></b></p>
+    <div class="gap"></div>
+    <p class="sh">4. 이용 코드 넣기</p>
+    <div class="row"><input id="codeIn" placeholder="예: BK-10-ABCD-EF" style="flex:1;min-width:200px;text-transform:uppercase"><button class="pri" id="codeBtn" type="button">코드 넣기</button></div>
+    <p class="mute" style="margin-top:6px">코드를 넣으면 이 기기에서 남은 건수만큼 글을 만들 수 있어요. 다른 기기에서도 쓰시려면 그 기기에서 다시 넣어 주세요.</p>
+    <div class="gap"></div>
+    <p class="sh">5. 현금영수증</p>
+    <p id="taxNote2"></p>
+  </div>
+  <div class="row" style="margin-top:22px"><a href="#write"><button class="dark" type="button">글 만들기로 돌아가기</button></a></div>
+</article>
+</div></main>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -384,6 +423,7 @@ footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
 const CONFIG = {
   price: 500,                 // 글 1건 가격(원)
   monthly: '(준비 중)',        // 월정액 가격 안내 (예: '월 9,900원')
+  freeTries: 1,               // 무료로 만들어 볼 수 있는 횟수(기기당)
   bankName: '(준비 중)',      // 은행명
   accountNo: '(준비 중)',     // 계좌번호
   accountHolder: '(준비 중)', // 예금주
@@ -391,8 +431,9 @@ const CONFIG = {
   taxNotice: '본 서비스의 계좌이체 결제 내역은 모두 국세청에 투명하게 매출 신고됩니다. 입금 시 현금영수증 발행 정보(휴대폰 번호 또는 사업자번호)를 남겨주시면 즉시 발행해 드리며, 미기재 시(10만 원 이상 거래 등) 국세청 지정번호로 자진발급 처리됩니다.'
 };
 </script>
+<script src="codes.js?v=1"></script>
 <script src="trades.js?v=2"></script>
 <script src="samples.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -133,8 +133,9 @@ const lines=s=>String(s||'').split(/\n+/).map(clean).filter(Boolean);
 const val=k=>String($('#'+k).value).trim();
 function validate(){
   const need=[['biz','업체명'],['phone','연락처'],['place','공사한 곳'],['job','공사 이름']];
-  for(const [k,l] of need)if(!clean(val(k))){toast(l+'을(를) 적어 주세요');if(BIZ.includes(k))$('#bizCard').open=true;$('#'+k).focus();return false}
+  for(const [k,l] of need)if(!clean(val(k))){toast(l+'을(를) 적어 주세요');$('#'+k).focus();return false}
   if(!region().dong){toast('공사한 곳에 동 이름까지 적어 주세요 (예: 부천시 상동)');$('#place').focus();return false}
+  if(!photos.length){toast('3단계에서 사진을 한 장 이상 골라 주세요');$('#drop').scrollIntoView({behavior:'smooth',block:'center'});return false}
   return true;
 }
 function build(seed){
@@ -151,6 +152,7 @@ function build(seed){
   const putPhotos=stage=>{let k=0;photos.forEach((p,i)=>{if(p.stage===stage&&!used.has(i)){used.add(i);blocks.push({t:'photo',n:i+1,cap:clean(p.cap)||defCap(stage,k++)})}})};
   let sec=0;const S=x=>{sec++;BL();H(sec+'. '+x)};
 
+  if(st.demoMode){Bd('[체험용 예시 글입니다. 실제 업체 정보와 현장 사진으로 다시 만들어 주세요]');BL()}
   P(pick(r,['안녕하세요.','안녕하세요, 반갑습니다.','안녕하세요. 오늘도 현장 이야기를 들고 왔습니다.']));
   P(clean(`${d.bizArea?d.bizArea+'에서 ':''}${d.years?d.years+'년째 ':''}${t.short==='시공'?'현장 시공':t.label} 일을 하고 있는 ${d.biz}입니다.`));
   BL();
@@ -258,8 +260,8 @@ function pushHist(o){st.hist=[{titles:o.titles,blocks:o.blocks,tags:o.tags,kw:o.
 
 /* ---------------- 버튼 ---------------- */
 function countMonth(){const m=new Date().toISOString().slice(0,7);st.month=st.month||{};st.month[m]=(st.month[m]||0)+1;$('#monthCount').textContent=st.month[m]}
-$('#gen').onclick=()=>{if(!validate())return;out=build(Math.floor(Math.random()*1e9)+1);window.__bk_last=out;render(false);countMonth();pushHist(out);save();
-  $('#genMsg').textContent='글이 완성됐어요. 확인하고 복사하세요.';if(innerWidth<1000)$('#out').scrollIntoView({behavior:'smooth'})};
+$('#gen').onclick=()=>{if(!validate())return;if(!useCredit())return;out=build(Math.floor(Math.random()*1e9)+1);window.__bk_last=out;render(false);countMonth();pushHist(out);save();genLabel();
+  $('#genMsg').textContent=st.demoMode?'체험용 글이 완성됐어요. 실제 정보로 만들 땐 랜덤 내용을 고쳐 주세요.':'글이 완성됐어요. 확인하고 복사하세요.';if(innerWidth<1000)$('#out').scrollIntoView({behavior:'smooth'})};
 $('#regen').onclick=()=>{if(!validate())return;out=build(Math.floor(Math.random()*1e9)+1);window.__bk_last=out;render(false);if(st.hist&&st.hist.length){st.hist[0]={...st.hist[0],titles:out.titles,blocks:out.blocks,tags:out.tags};renderHist();save()}toast('다른 문장으로 다시 만들었어요')};
 async function copyText(text,what){try{await navigator.clipboard.writeText(text);toast(what+' 복사했어요. 블로그에 붙여넣으세요')}catch(e){fallbackCopy(text,false);toast(what+' 복사했어요')}}
 function fallbackCopy(content,isHtml){const el=document.createElement(isHtml?'div':'textarea');if(isHtml){el.contentEditable='true';el.innerHTML=content}else el.value=content;
@@ -307,15 +309,71 @@ $('#zipBtn').onclick=async()=>{if(!photos.length)return;toast('사진을 정리�
 $('#shareBtn').onclick=async()=>{try{const fs=(await processPhotos()).map(f=>new File([f.blob],f.name,{type:'image/jpeg'}));if(navigator.canShare&&navigator.canShare({files:fs}))await navigator.share({files:fs,title:'시공 사진'});else toast('이 휴대폰에서는 공유가 안 돼요. ZIP으로 받아 주세요')}catch(e){if(e&&e.name!=='AbortError')toast('공유를 못 했어요. ZIP으로 받아 주세요')}};
 
 /* ---------------- 예시·초기화 ---------------- */
-$('#demo').onclick=()=>{
-  if(!confirm('예시 내용으로 채울까요? 지금 적은 현장 내용은 바뀌어요.'))return;
-  setTrade('paper',true);$('#job').value='도배 장판';$('#place').value='인천 부평구 산곡동 ○○아파트';st.btype='아파트';st.days='2일';st.sym=['이사 전','곰팡이'];st.res=['밝아짐','곰팡이 처리','일정 맞춤'];
-  $('#memo').value='벽지를 걷어 보니 곰팡이가 안쪽까지 번져 있어서, 반나절 말리고 방습 처리까지 한 뒤 마감했습니다';
-  if(!clean($('#biz').value)){$('#biz').value='예시도배(가상 업체)';$('#phone').value='010-0000-0000';$('#bizArea').value='인천 부평·계양';$('#years').value='15';st.str=['당일 방문','무료 견적']}
-  renderChips();showParsed();save();toast('예시로 채웠어요. 사진을 넣고 글 만들기를 눌러 보세요')};
+/* ---------------- 랜덤으로 채워 보기 (가상 정보만) ---------------- */
+const RND={biz:['하늘결','맑은손','바른','든든','새봄','한결','온누리','믿음'],tail:{bath:'욕실공방',leak:'누수탐지',drain:'설비',paper:'도배장판',interior:'인테리어',water:'방수',aircon:'에어컨케어',elec:'전기',grout:'줄눈',clean:'클린',window:'샷시',etc:'집수리'},
+ place:['부천시 원미구 상동 ○○아파트','인천 부평구 산곡동 ○○아파트','수원시 영통구 영통동 ○○빌라','안양시 동안구 평촌동 ○○아파트','고양시 일산동구 백석동 ○○아파트','김포시 장기동 ○○아파트','대전 서구 둔산동 ○○빌딩','광명시 철산동 ○○아파트','성남시 분당구 정자동 ○○오피스텔','화성시 동탄2동 ○○아파트'],
+ memo:['현장에서 보니 생각보다 손볼 곳이 많아서 꼼꼼하게 정리하고 마무리했습니다','작업 전후 사진을 고객님께 같이 보여 드렸더니 무척 좋아하셨어요','보이지 않는 부분까지 확인하고 작업해서 오래 쓰실 수 있을 거예요']};
+const rpick=a=>a[Math.floor(Math.random()*a.length)];
+function samplePhoto(i,n,label){return new Promise(ok=>{const c=document.createElement('canvas');c.width=960;c.height=720;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,960,720);g.addColorStop(0,`hsl(${20+i*23},55%,78%)`);g.addColorStop(1,`hsl(${40+i*23},45%,62%)`);x.fillStyle=g;x.fillRect(0,0,960,720);
+  x.fillStyle='rgba(0,0,0,.55)';x.font='700 64px sans-serif';x.textAlign='center';x.fillText(`체험용 사진 ${i+1}/${n}`,480,340);x.font='500 40px sans-serif';x.fillText(label,480,410);
+  c.toBlob(b=>ok(new File([b],`sample${i+1}.jpg`,{type:'image/jpeg'})),'image/jpeg',.8)})}
+async function randomFill(){
+  const keys=Object.keys(TRADES).filter(k=>k!=='etc');const k=rpick(keys);setTrade(k,true);const t=TRADES[k];
+  $('#biz').value=`${rpick(RND.biz)} ${RND.tail[k]} (가상 업체)`;$('#phone').value='010-0000-0000';
+  $('#job').value=rpick(t.jobs||[t.job]);$('#place').value=rpick(RND.place);
+  const bt=/빌라/.test($('#place').value)?'빌라':/빌딩/.test($('#place').value)?'사무실':/오피스텔/.test($('#place').value)?'오피스텔':'아파트';st.btype=bt;
+  st.days=rpick(['당일','1일','2일','3일']);
+  const sh=a=>a.slice().sort(()=>Math.random()-.5);st.sym=sh(t.sym||[]).slice(0,2).map(x=>x[0]);st.res=sh(t.res||[]).slice(0,2).map(x=>x[0]);
+  $('#memo').value=rpick(RND.memo);
+  photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];
+  const on=st.steps.filter(s=>s.on).map(s=>s.name);const n=Math.min(12,on.length+3);
+  const labels=['시공 전',...on.slice(0,n-3),'완성','완성'];
+  const files=await Promise.all(labels.slice(0,n).map((l,i)=>samplePhoto(i,n,l)));
+  files.forEach(f=>photos.push({file:f,url:URL.createObjectURL(f),stage:'after',cap:'',manual:false,demo:true}));
+  st.demoMode=true;renderChips();showParsed();renderPhotos();genLabel();save();
+  toast('랜덤 체험 내용으로 채웠어요. 아래 글 만들기를 눌러 보세요');
+}
+$('#demo').onclick=randomFill;$('#demo2').onclick=()=>{randomFill().then(()=>window.scrollTo({top:0,behavior:'smooth'}))};
+['biz','phone','place'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(st.demoMode&&!/가상 업체|○○/.test($('#biz').value+$('#place').value)){st.demoMode=false;genLabel()}}));
+$('#files').addEventListener('change',()=>{if(st.demoMode){photos=photos.filter(p=>!p.demo);renderPhotos();if(!/가상 업체/.test($('#biz').value)){st.demoMode=false;genLabel()}}});
+
+/* ---------------- 무료 1회·이용 코드 ---------------- */
+const PK='blogkit-pay';
+let pay={free:0,credits:0,until:'',used:[]};
+try{pay={...pay,...JSON.parse(localStorage.getItem(PK)||'{}')}}catch(e){}
+const savePay=()=>{try{localStorage.setItem(PK,JSON.stringify(pay))}catch(e){}};
+const today=()=>new Date().toISOString().slice(0,10);
+const monthlyOn=()=>pay.until&&pay.until>=today();
+const freeLeft=()=>Math.max(0,(CONFIG.freeTries??1)-pay.free);
+function genLabel(){const b=$('#gen');
+  if(st.demoMode)b.textContent='체험용 글 만들기 (무료)';
+  else if(monthlyOn())b.textContent=`글 만들기 (월정액 ~${pay.until})`;
+  else if(pay.credits>0)b.textContent=`글 만들기 (남은 ${pay.credits}건)`;
+  else if(freeLeft()>0)b.textContent=`무료로 만들어 보기 (${freeLeft()}회)`;
+  else b.textContent='글 만들기 (이용 코드 필요)';
+  payState();}
+function useCredit(){
+  if(st.demoMode)return true;
+  if(monthlyOn())return true;
+  if(pay.credits>0){pay.credits--;savePay();return true}
+  if(freeLeft()>0){pay.free++;savePay();return true}
+  toast('무료 1회를 모두 쓰셨어요. 이용 코드를 넣으면 계속 만들 수 있어요');location.hash='payment';return false;
+}
+function payState(){const el=$('#payState');if(!el)return;
+  el.innerHTML=monthlyOn()?`월정액 이용 중이에요 (<b>${pay.until}</b>까지).`:pay.credits>0?`남은 글 <b>${pay.credits}건</b>이 있어요.`:freeLeft()>0?`무료로 만들어 보기 <b>${freeLeft()}회</b>가 남아 있어요.`:'무료 1회를 모두 쓰셨어요. 아래 안내대로 입금하고 이용 코드를 넣어 주세요.'}
+$('#codeBtn').onclick=()=>{const c=BKCODE.parse($('#codeIn').value);
+  if(!c){toast('코드가 맞지 않아요. 받은 코드를 그대로 넣어 주세요');return}
+  if(pay.used.includes(c.code)){toast('이 기기에서 이미 넣은 코드예요');return}
+  pay.used.push(c.code);
+  if(c.months){const base=monthlyOn()?new Date(pay.until):new Date();base.setMonth(base.getMonth()+c.months);pay.until=base.toISOString().slice(0,10);toast(`월정액이 ${pay.until}까지 켜졌어요`)}
+  else{pay.credits+=c.posts;toast(`글 ${c.posts}건이 충전됐어요`)}
+  savePay();genLabel();$('#codeIn').value='';setTimeout(()=>{location.hash='write'},900)};
+$('#cpAcct2').onclick=()=>copyText(`${CONFIG.bankName} ${CONFIG.accountNo} ${CONFIG.accountHolder}`,'계좌를');
+
 $('#resetAll').onclick=()=>{if(!confirm('현장 내용과 사진을 지울까요? (업체 정보는 남겨 둬요)'))return;
   ['place','memo','cause','mat','cost'].forEach(k=>$('#'+k).value='');photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];st.days='';setTrade(st.trade,true);
-  out=null;$('#outEmpty').hidden=false;$('#outBody').hidden=true;$('#regen').disabled=true;showParsed();save();toast('지웠어요')};
+  out=null;st.demoMode=false;$('#outEmpty').hidden=false;$('#outBody').hidden=true;$('#regen').disabled=true;showParsed();genLabel();save();toast('지웠어요')};
 document.addEventListener('input',e=>{if(F.includes(e.target.id))save()});
 $('#useFaq').onchange=()=>{st.useFaq=$('#useFaq').checked;save()};
 
@@ -324,17 +382,20 @@ function payInfo(){
   $('#heroPrice').textContent=`글 1건 ${won(CONFIG.price)}`;$('#pPrice').textContent=won(CONFIG.price);$('#cmpPrice').textContent=`글 1건 ${won(CONFIG.price)} · 월정액 ${CONFIG.monthly}`;
   $('#pMonthly').textContent=CONFIG.monthly;
   $('#pBank').textContent=CONFIG.bankName;$('#pAcct').textContent=CONFIG.accountNo;$('#pHolder').textContent=CONFIG.accountHolder;$('#pContact').textContent=CONFIG.contact;
-  $('#taxNote').textContent=CONFIG.taxNotice;
+  $('#taxNote').textContent=CONFIG.taxNotice;$('#taxNote2').textContent=CONFIG.taxNotice;
+  $('#pp1').textContent=won(CONFIG.price);$('#pp10').textContent=won(CONFIG.price*10);$('#pp30').textContent=won(CONFIG.price*30);$('#ppM').textContent=CONFIG.monthly;
+  $('#qBank').textContent=CONFIG.bankName;$('#qAcct').textContent=CONFIG.accountNo;$('#qHolder').textContent=CONFIG.accountHolder;$('#qContact').textContent=CONFIG.contact;
   const m=new Date().toISOString().slice(0,7);$('#monthCount').textContent=(st.month&&st.month[m])||0;
 }
 
 /* ---------------- 시작 ---------------- */
 const had=load();renderTrades();
 if(had&&Array.isArray(st.steps)&&st.steps.length){renderSteps();renderChips()}else setTrade(st.trade||'bath',true);
-if(had&&clean($('#biz').value)&&clean($('#phone').value)){$('#bizCard').open=false;$('#bizSum').textContent=`(${clean($('#biz').value)} · 눌러서 고치기)`}
+if(clean($('#bizArea').value)||st.str.length)$('#bizSum').textContent='(입력됨)';
 $('#useFaq').checked=st.useFaq!==false;$('#wm').checked=st.wm!==false;
 $$('input[name=mapw]').forEach(r=>r.checked=r.value===st.mapw);
-showParsed();payInfo();renderPhotos();renderHist();
+if(!/가상 업체/.test($('#biz').value))st.demoMode=false;
+showParsed();payInfo();renderPhotos();renderHist();genLabel();
 })();
 
 /* ---------------- 샘플 글 (블로그식 목록·본문) ---------------- */
@@ -369,9 +430,10 @@ function post(id){
 }
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
-  const isS=h==='samples'||h.startsWith('sample/');
-  $('#pageMain').hidden=isS;$('#pageSamples').hidden=!isS;
-  if(!isS){if(h){const el=document.getElementById(h);if(el)setTimeout(()=>el.scrollIntoView(),0)}return}
+  const isS=h==='samples'||h.startsWith('sample/'),isP=h==='payment';
+  $('#pageMain').hidden=isS||isP;$('#pageSamples').hidden=!isS;$('#pagePay').hidden=!isP;
+  if(isP){window.scrollTo(0,0);return}
+  if(!isS){if(h&&h!=='payment'){const el=document.getElementById(h);if(el)setTimeout(()=>el.scrollIntoView(),0)}return}
   if(h.startsWith('sample/')){$('#sList').hidden=true;$('#sPost').hidden=false;post(h.slice(7))}
   else{$('#sList').hidden=false;$('#sPost').hidden=true;list()}
   window.scrollTo(0,0);
