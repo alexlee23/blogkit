@@ -76,10 +76,12 @@ function autoStages(){
 }
 function renderPhotos(){
   autoStages();
-  $('#photos').innerHTML=photos.map((p,i)=>`<div class="ph"><div class="im"><img src="${p.url}" alt="사진 ${i+1}"><b>${i+1}</b></div><div>
+  const cls=s=>s==='before'?'stg-before':s==='after'?'stg-after':'stg-mid';
+  $('#photos').innerHTML=photos.map((p,i)=>`<li class="${cls(p.stage)}" draggable="true" data-pi="${i}"><img src="${p.url}" alt="사진 ${i+1}"><b class="n">${i+1}</b>
    <select data-pst="${i}" aria-label="사진 ${i+1} 단계">${stageOptions(p.stage)}</select>
-   <input data-pcap="${i}" value="${esc(p.cap)}" placeholder="설명 (선택)" style="margin-top:6px">
-   <div class="ctl"><button class="sm" type="button" data-pup="${i}">↑</button><button class="sm" type="button" data-pdn="${i}">↓</button><button class="sm" type="button" data-pdel="${i}">빼기</button></div></div></div>`).join('');
+   <input data-pcap="${i}" value="${esc(p.cap)}" placeholder="설명 (선택)">
+   <div class="ctl"><button type="button" data-pup="${i}" aria-label="앞으로">◀</button><button type="button" data-pdel="${i}" aria-label="빼기">✕</button><button type="button" data-pdn="${i}" aria-label="뒤로">▶</button></div></li>`).join('');
+  $('#phCount').textContent=photos.length+'장';$('#clearPh').hidden=!photos.length;$('#phEmpty').hidden=!!photos.length;
   $('#photoTools').hidden=!photos.length||!out;
   cmpPreview();
 }
@@ -91,10 +93,18 @@ $('#files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 ['dragover','dragenter'].forEach(t=>$('#drop').addEventListener(t,e=>{e.preventDefault();$('#drop').classList.add('hot')}));
 ['dragleave','drop'].forEach(t=>$('#drop').addEventListener(t,e=>{e.preventDefault();$('#drop').classList.remove('hot')}));
 $('#drop').addEventListener('drop',e=>addFiles(e.dataTransfer.files));
-$('#photos').addEventListener('change',e=>{const t=e.target;if(t.dataset.pst!=null){const p=photos[+t.dataset.pst];p.stage=t.value;p.manual=true;cmpPreview()}});
+// 끌어서 순서 바꾸기 (a4print '고른 이미지'와 같은 방식)
+let dragFrom=-1;
+$('#photos').addEventListener('dragstart',e=>{const li=e.target.closest('li[data-pi]');if(!li)return;dragFrom=+li.dataset.pi;li.classList.add('dragging');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(dragFrom))}catch(_){}});
+$('#photos').addEventListener('dragend',e=>{dragFrom=-1;$$('#photos li').forEach(l=>l.classList.remove('dragging','drop-target'))});
+$('#photos').addEventListener('dragover',e=>{if(dragFrom<0)return;const li=e.target.closest('li[data-pi]');e.preventDefault();$$('#photos li').forEach(l=>l.classList.toggle('drop-target',l===li))});
+$('#photos').addEventListener('drop',e=>{if(dragFrom<0)return;e.preventDefault();e.stopPropagation();const li=e.target.closest('li[data-pi]');const to=li?+li.dataset.pi:photos.length-1;
+  if(to!==dragFrom){const [m]=photos.splice(dragFrom,1);photos.splice(to,0,m)}dragFrom=-1;renderPhotos()});
+$('#clearPh').onclick=()=>{if(!confirm(`고른 사진 ${photos.length}장을 모두 뺄까요?`))return;photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];renderPhotos();toast('사진을 모두 뺐어요')};
+$('#photos').addEventListener('change',e=>{const t=e.target;if(t.dataset.pst!=null){const p=photos[+t.dataset.pst];p.stage=t.value;p.manual=true;const li=t.closest('li');if(li)li.className=p.stage==='before'?'stg-before':p.stage==='after'?'stg-after':'stg-mid';cmpPreview()}});
 $('#photos').addEventListener('input',e=>{const t=e.target;if(t.dataset.pcap!=null)photos[+t.dataset.pcap].cap=t.value});
 $('#photos').addEventListener('click',e=>{
-  const mv=(i,j)=>{if(j<0||j>=photos.length)return;[photos[i],photos[j]]=[photos[j],photos[i]];photos[i].manual=photos[j].manual=true;renderPhotos()};
+  const mv=(i,j)=>{if(j<0||j>=photos.length)return;[photos[i],photos[j]]=[photos[j],photos[i]];renderPhotos()};
   const u=e.target.closest('[data-pup]');if(u)return mv(+u.dataset.pup,+u.dataset.pup-1);
   const d=e.target.closest('[data-pdn]');if(d)return mv(+d.dataset.pdn,+d.dataset.pdn+1);
   const x=e.target.closest('[data-pdel]');if(x){const i=+x.dataset.pdel;URL.revokeObjectURL(photos[i].url);photos.splice(i,1);renderPhotos()}
