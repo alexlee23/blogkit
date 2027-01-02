@@ -160,6 +160,9 @@ ol.photos select,ol.photos input{border:0;border-top:1px solid var(--line);borde
 ol.photos .ctl{display:flex;border-top:1px solid var(--line)}
 ol.photos .ctl button{flex:1;min-height:32px;border:0;border-radius:0;padding:0;font-size:13px;background:#fff}
 ol.photos .ctl button+button{border-left:1px solid var(--line)}
+.qrbox{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.qrbox img{width:160px;height:160px;border-radius:10px;image-rendering:pixelated;flex:none}
+.qrbox div{flex:1;min-width:150px}.qrbox p{margin:4px 0 0;font-size:14px;color:var(--mute)}
 /* ====== 밝은 화면 (0원폰 사이트 느낌) ====== */
 header{background:rgba(255,255,255,.95);backdrop-filter:blur(8px);color:var(--ink);border-bottom:1px solid var(--line)}
 header .wrap{min-height:60px}
@@ -428,6 +431,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;margin-top:10px}
       <div class="notice" id="cpnLine"></div>
     </div>
     <div class="acct">
+      <div class="qrbox" data-qr hidden><img src="qr-toss.png" alt="토스 입금 QR코드" width="160" height="160"><div><b>토스로 QR을 찍어 입금하세요</b><p>휴대폰 카메라나 토스 앱으로 찍으면 토스 송금 화면이 열려요. 금액은 직접 넣어 주세요.</p></div></div>
       <div>은행명: <b id="pBank"></b></div>
       <div>계좌번호: <b id="pAcct"></b></div>
       <div>예금주: <b id="pHolder"></b></div>
@@ -498,10 +502,11 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;margin-top:10px}
     <div class="gap"></div>
     <p class="sh">2. 입금 계좌</p>
     <div class="acct" style="margin:6px 0">
+      <div class="qrbox" data-qr hidden><img src="qr-toss.png" alt="토스 입금 QR코드" width="160" height="160"><div><b>토스로 QR을 찍어 입금하세요</b><p>휴대폰 카메라나 토스 앱으로 찍으면 토스 송금 화면이 열려요. 금액은 직접 넣어 주세요.</p></div></div>
       <div>은행명: <b id="qBank"></b></div><div>계좌번호: <b id="qAcct"></b></div><div>예금주: <b id="qHolder"></b></div>
       <div class="row" style="margin-top:8px"><button class="sm" id="cpAcct2" type="button">계좌 복사</button></div>
     </div>
-    <p id="maskNote" class="mute">계좌번호 일부는 가려서 보여 드려요. 전체 계좌번호는 아래 연락처로 문의하시면 바로 알려 드려요.</p>
+    <p id="maskNote" class="mute">계좌번호 일부는 가려서 보여 드려요. QR로 보내시면 계좌번호를 따로 넣지 않아도 되고, 다른 방법으로 보내실 땐 아래 연락처로 문의해 주세요.</p>
     <p>입금자명은 <b>업체명</b>으로 해 주세요.</p>
     <div class="gap"></div>
     <p class="sh">3. 이용 코드 받기</p>
@@ -564,7 +569,8 @@ const CONFIG = {
   joinCouponPct: 50,          // 회원가입 쿠폰 할인율(%), 결제 1회
   monthly: '(준비 중)',        // 월정액 가격 안내 (예: '월 9,900원')
   freeTries: 1,               // 무료로 만들어 볼 수 있는 횟수(기기당)
-  bankName: '토스',            // 은행명
+  bankName: '토스뱅크',        // 은행명
+  qrImage: 'qr-toss.png',      // 입금 QR 이미지 (비우면 안 보임)
   accountNo: '1000-****-****', // 계좌번호 (가림 표기, 전체 번호는 문의 시 안내)
   accountHolder: '이지*',      // 예금주 (가림 표기)
   keepDays: 30,               // 회원 저장 글 보관 기간(일)
@@ -576,6 +582,6 @@ const CONFIG = {
 <script src="codes.js?v=1"></script>
 <script src="trades.js?v=2"></script>
 <script src="samples.js?v=2"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

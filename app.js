@@ -517,6 +517,7 @@ function payInfo(){
   const masked=/\*/.test(CONFIG.accountNo);$('#cpAcct').hidden=masked;$('#cpAcct2').hidden=masked;$('#maskNote').hidden=!masked;
   $('#qBank').textContent=CONFIG.bankName;$('#qAcct').textContent=CONFIG.accountNo;$('#qHolder').textContent=CONFIG.accountHolder;$('#qContact').textContent=CONFIG.contact;
   const m=new Date().toISOString().slice(0,7);$('#monthCount').textContent=(st.month&&st.month[m])||0;
+  document.querySelectorAll('[data-qr]').forEach(el=>{el.hidden=!CONFIG.qrImage;if(CONFIG.qrImage)el.querySelector('img').src=CONFIG.qrImage});
   renderCoupon();renderFaq();
 }
 
@@ -526,7 +527,7 @@ function renderFaq(){const P=won(CONFIG.price),pct=CONFIG.joinCouponPct||50,ct=C
     ['가격은 얼마인가요?',`글 1건에 ${P}이에요. 10건은 ${won(CONFIG.price*10)}, 30건은 ${won(CONFIG.price*30)}이고, 월정액은 ${CONFIG.monthly}이에요. AI 사용료나 프로그램 설치비 같은 추가 비용은 없어요.`],
     ['돈 내기 전에 써 볼 수 있나요?',`네. 기기마다 ${CONFIG.freeTries??1}번은 무료로 실제 글을 만들 수 있어요. 업종을 고른 뒤 🎲 랜덤 버튼으로 채운 체험용 글은 횟수 제한 없이 무료예요(체험용 문구가 함께 들어가요).`],
     ['가입 쿠폰은 어떻게 쓰나요?',`회원가입하면 ${pct}% 할인 쿠폰 1장을 드려요. 결제 안내에 할인된 금액이 보이니 그 금액만 입금하시고, 코드를 요청할 때 "가입 쿠폰 사용, 아이디"를 같이 적어 주세요. 쿠폰은 업체(입금자명)마다 한 번이고 월정액에는 쓸 수 없어요.`],
-    ['결제는 어떻게 하나요?',`계좌이체로 입금하신 뒤 ${ct}로 업체명, 입금자명, 원하는 건수를 보내 주시면 이용 코드를 보내 드려요. 코드를 '결제·이용 코드' 화면에 넣으면 바로 쓸 수 있어요.`],
+    ['결제는 어떻게 하나요?',`결제 안내의 토스 QR을 찍어 입금하신 뒤 ${ct}로 업체명, 입금자명, 원하는 건수를 보내 주시면 이용 코드를 보내 드려요. 코드를 '결제·이용 코드' 화면에 넣으면 바로 쓸 수 있어요.`],
     ['환불되나요?','이용 코드를 넣기 전이라면 전액 돌려 드려요. 코드를 넣은 뒤에는 쓰지 않은 건수만큼 돌려 드려요. 문의처로 연락 주세요.'],
     ['현금영수증은요?',CONFIG.taxNotice]]],
   ['사용법',[
